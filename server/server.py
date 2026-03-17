@@ -1,66 +1,44 @@
 import socket
+import threading
 
-# -----------------------------
-# CONFIGURATION
-# -----------------------------
+from protocol.packet_format import parse_packet, create_packet
+from server.client_manager import add_client
+from server.reliability import reliable_broadcast, handle_ack
+
 SERVER_IP = "127.0.0.1"
 SERVER_PORT = 5000
 BUFFER_SIZE = 1024
 
-# -----------------------------
-# CREATE UDP SOCKET
-# -----------------------------
 server_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-
-# Bind socket to IP and port
 server_socket.bind((SERVER_IP, SERVER_PORT))
 
-print(f"[SERVER STARTED] Listening on {SERVER_IP}:{SERVER_PORT}")
-
-# -----------------------------
-# STORE CONNECTED CLIENTS
-# -----------------------------
-clients = set()   # using set to avoid duplicates
-
-# -----------------------------
-# FUNCTION: HANDLE CLIENT MESSAGE
-# -----------------------------
-def handle_message(message, client_address):
-    message = message.decode()
-
-    # ---- JOIN REQUEST ----
-    if message == "JOIN":
-        if client_address not in clients:
-            clients.add(client_address)
-            print(f"[NEW CLIENT JOINED] {client_address}")
-
-        # Send acknowledgement
-        server_socket.sendto("JOIN_ACK".encode(), client_address)
-
-    # ---- MESSAGE FROM CLIENT ----
-    else:
-        print(f"[MESSAGE RECEIVED] From {client_address}: {message}")
+print(f"[SERVER STARTED] {SERVER_IP}:{SERVER_PORT}")
 
 
-# -----------------------------
-# FUNCTION: BROADCAST MESSAGE
-# -----------------------------
-def broadcast(message):
-    for client in clients:
-        server_socket.sendto(message.encode(), client)
-
-
-# -----------------------------
-# MAIN LOOP
-# -----------------------------
-while True:
-    try:
-        # Receive message from any client
+def receive_messages():
+    while True:
         data, addr = server_socket.recvfrom(BUFFER_SIZE)
+        packet_type, seq, message = parse_packet(data)
 
-        # Handle the message
-        handle_message(data, addr)
+        if packet_type == "JOIN":
+            add_client(addr)
 
-    except KeyboardInterrupt:
-        print("\n[SERVER STOPPED]")
-        break
+            ack = create_packet("JOIN_ACK", 0, "OK")
+            server_socket.sendto(ack, addr)
+
+        elif packet_type == "ACK":
+            handle_ack(seq, addr)
+
+
+def send_alerts():
+    while True:
+        msg = input("Enter ALERT: ")
+        reliable_broadcast(server_socket, msg)
+
+
+# Run threads
+threading.Thread(target=receive_messages, daemon=True).start()
+threading.Thread(target=send_alerts, daemon=True).start()
+
+while True:
+    pass
