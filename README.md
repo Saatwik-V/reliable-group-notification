@@ -12,16 +12,16 @@ This project implements a reliable group notification system using UDP sockets, 
 - Reliable data transfer over UDP
 - Acknowledgement (ACK) mechanism
 - Timeout and retransmission
-- Secure client-server communication using SSL/TLS
+- UDP-based JOIN handshake
 - Performance evaluation metrics
 
 ---
 
 ## 🏗️ Architecture
 
-- TCP + SSL → Secure JOIN and control messages
-- UDP → Alert broadcasting
+- UDP → All communication (JOIN, ALERT, ACK)
 - Reliability Layer → Sequence numbers, ACKs, retransmission
+- Custom Protocol → TYPE | SEQ | DATA format
 
 ---
 
