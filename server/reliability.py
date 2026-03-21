@@ -31,7 +31,7 @@ def wait_for_acks(server_socket, seq, packet):
         start = time.time()
 
         while time.time() - start < timeout:
-            if not pending_acks[seq]:
+            if seq not in pending_acks or len(pending_acks[seq]) == 0:
                 print(f"[ALL ACKS RECEIVED] SEQ={seq}")
                 return
 
