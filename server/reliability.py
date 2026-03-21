@@ -6,16 +6,16 @@ pending_acks = {}
 seq_number = 0
 
 
-def reliable_broadcast(server_socket, message):
+def reliable_broadcast(server_socket, message, priority="NORMAL"):
     global seq_number
 
     seq_number += 1
-    packet = create_packet("ALERT", seq_number, message)
+    packet = create_packet("ALERT", seq_number, message, priority)
 
     clients = get_clients()
     pending_acks[seq_number] = set(clients)
 
-    print(f"[SEND ALERT] SEQ={seq_number}")
+    print(f"[SEND ALERT] SEQ={seq_number} | PRIORITY={priority} | MSG={message}")
 
     for client in clients:
         server_socket.sendto(packet, client)

@@ -1,8 +1,26 @@
 import socket
 import threading
+import sys
+import os
 
 from protocol.packet_format import parse_packet, create_packet
 from client.client_utils import send_ack
+
+# ANSI Color codes for terminal output
+class Colors:
+    RED = '\033[91m'      # HIGH priority - red
+    YELLOW = '\033[93m'   # NORMAL priority - yellow
+    CYAN = '\033[96m'     # LOW priority - cyan
+    GREEN = '\033[92m'    # Success messages - green
+    RESET = '\033[0m'     # Reset to default
+    BOLD = '\033[1m'      # Bold text
+
+# Priority display settings
+PRIORITY_DISPLAY = {
+    "HIGH": (Colors.RED + "🔴 [HIGH PRIORITY]" + Colors.RESET, "HIGH", 3),      # (display, name, beep_count)
+    "NORMAL": (Colors.YELLOW + "🟡 [NORMAL]" + Colors.RESET, "NORMAL", 1),
+    "LOW": (Colors.CYAN + "🔵 [LOW]" + Colors.RESET, "LOW", 0)
+}
 
 # -----------------------------
 # CONFIGURATION
@@ -26,19 +44,35 @@ client_udp_port = client_socket.getsockname()[1]
 # -----------------------------
 def join_server():
     """Send JOIN request to server via UDP"""
-    join_packet = create_packet("JOIN", 0, "")
+    join_packet = create_packet("JOIN", 0, "", "NORMAL")
     client_socket.sendto(join_packet, (SERVER_IP, SERVER_PORT))
     print("[JOIN REQUEST SENT]")
     
     # Wait for JOIN_ACK from server
     try:
         data, _ = client_socket.recvfrom(BUFFER_SIZE)
-        packet_type, seq, message = parse_packet(data)
+        packet_type, seq, priority, message = parse_packet(data)
         
         if packet_type == "JOIN_ACK":
-            print("[JOIN ACK RECEIVED] Connected to server")
+            print(Colors.GREEN + "[JOIN ACK RECEIVED] Connected to server" + Colors.RESET)
     except Exception as e:
         print(f"[ERROR] Failed to join server: {e}")
+
+
+def play_alert_sound(priority):
+    """
+    Play alert sound for HIGH priority messages.
+    Uses system beep via terminal bell character.
+    
+    Args:
+        priority (str): Priority level
+    """
+    if priority == "HIGH":
+        # Play 3 beeps for HIGH priority
+        for _ in range(3):
+            sys.stdout.write('\a')  # ASCII bell character
+            sys.stdout.flush()
+            threading.Event().wait(0.2)  # Small delay between beeps
 
 
 # -----------------------------
@@ -49,16 +83,26 @@ def receive_messages():
         try:
             data, _ = client_socket.recvfrom(BUFFER_SIZE)
 
-            packet_type, seq, message = parse_packet(data)
+            packet_type, seq, priority, message = parse_packet(data)
 
             if packet_type == "ALERT":
-                print(f"\n[ALERT RECEIVED] {message} (SEQ={seq})")
-
+                # Get display format for this priority
+                display_label, priority_name, beep_count = PRIORITY_DISPLAY.get(
+                    priority, PRIORITY_DISPLAY["NORMAL"]
+                )
+                
+                # Display message with priority color
+                print(f"\n{display_label} {message} (SEQ={seq})")
+                
+                # Play alert sound for HIGH priority
+                if priority == "HIGH":
+                    play_alert_sound(priority)
+                
                 # Send ACK back to server
                 send_ack(client_socket, (SERVER_IP, SERVER_PORT), seq)
 
             elif packet_type == "JOIN_ACK":
-                print("[JOIN ACK RECEIVED]")
+                print(Colors.GREEN + "[JOIN ACK RECEIVED]" + Colors.RESET)
 
         except Exception as e:
             print(f"[ERROR] {e}")
