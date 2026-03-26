@@ -2,9 +2,14 @@ import socket
 import threading
 import sys
 import os
+import time
 
 from protocol.packet_format import parse_packet, create_packet
 from client.client_utils import send_ack
+
+# Track received message sequences to prevent duplicates
+received_sequences = set()
+received_sequences_lock = threading.Lock()
 
 # ANSI Color codes for terminal output
 class Colors:
@@ -17,7 +22,7 @@ class Colors:
 
 # Priority display settings
 PRIORITY_DISPLAY = {
-    "HIGH": (Colors.RED + "🔴 [HIGH PRIORITY]" + Colors.RESET, "HIGH", 3),      # (display, name, beep_count)
+    "HIGH": (Colors.RED + "🔴 [HIGH PRIORITY]" + Colors.RESET, "HIGH", 5),      # (display, name, beep_count)
     "NORMAL": (Colors.YELLOW + "🟡 [NORMAL]" + Colors.RESET, "NORMAL", 1),
     "LOW": (Colors.CYAN + "🔵 [LOW]" + Colors.RESET, "LOW", 0)
 }
@@ -62,17 +67,41 @@ def join_server():
 def play_alert_sound(priority):
     """
     Play alert sound for HIGH priority messages.
-    Uses system beep via terminal bell character.
+    Uses system sound for macOS/Linux/Windows compatibility.
     
     Args:
         priority (str): Priority level
     """
     if priority == "HIGH":
-        # Play 3 beeps for HIGH priority
-        for _ in range(3):
-            sys.stdout.write('\a')  # ASCII bell character
-            sys.stdout.flush()
-            threading.Event().wait(0.2)  # Small delay between beeps
+        # Play 5 beeps for HIGH priority emergency alert
+        import os
+        import platform
+        
+        system = platform.system()
+        
+        if system == "Darwin":  # macOS
+            # Use osascript beep (most reliable on macOS)
+            for _ in range(5):
+                os.system('osascript -e "beep" 2>/dev/null')
+                time.sleep(0.15)  # Delay between beeps
+        elif system == "Windows":
+            # Windows: use winsound module (built-in)
+            try:
+                import winsound
+                for _ in range(5):
+                    winsound.Beep(1000, 100)  # Frequency 1000Hz, Duration 100ms
+                    time.sleep(0.15)
+            except ImportError:
+                # Fallback if winsound not available
+                for _ in range(5):
+                    sys.stdout.write('\a')
+                    sys.stdout.flush()
+                    time.sleep(0.15)
+        else:  # Linux and others
+            # Linux: use speaker-test or fallback to bell
+            for _ in range(5):
+                os.system('echo -e "\\a" 2>/dev/null || printf "\\a"')
+                time.sleep(0.15)
 
 
 # -----------------------------
@@ -86,6 +115,12 @@ def receive_messages():
             packet_type, seq, priority, message = parse_packet(data)
 
             if packet_type == "ALERT":
+                # Check if we've already received this sequence number (duplicate prevention)
+                with received_sequences_lock:
+                    if seq in received_sequences:
+                        continue  # Silently ignore duplicates
+                    received_sequences.add(seq)
+                
                 # Get display format for this priority
                 display_label, priority_name, beep_count = PRIORITY_DISPLAY.get(
                     priority, PRIORITY_DISPLAY["NORMAL"]

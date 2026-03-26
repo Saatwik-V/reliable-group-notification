@@ -25,22 +25,31 @@ def reliable_broadcast(server_socket, message, priority="NORMAL"):
 
 def wait_for_acks(server_socket, seq, packet):
     timeout = 2
-    retries = 3
+    max_retries = 3
+    retry_count = 0
 
-    for attempt in range(retries):
+    while retry_count < max_retries:
         start = time.time()
-
+        
+        # Wait for ACKs with timeout
         while time.time() - start < timeout:
             if seq not in pending_acks or len(pending_acks[seq]) == 0:
-                print(f"[ALL ACKS RECEIVED] SEQ={seq}")
+                print(f"[ACK SUCCESS] SEQ={seq} - All clients acknowledged")
                 return
-
-        print(f"[RETRANSMIT] SEQ={seq}, Attempt={attempt+1}")
-
-        for client in pending_acks[seq]:
-            server_socket.sendto(packet, client)
-
-    print(f"[FAILED DELIVERY] SEQ={seq}")
+            time.sleep(0.1)  # Check every 100ms instead of busy waiting
+        
+        # Timeout occurred - check if we need to retransmit
+        if seq in pending_acks and len(pending_acks[seq]) > 0:
+            retry_count += 1
+            if retry_count < max_retries:
+                print(f"[RETRANSMIT] SEQ={seq}, Attempt {retry_count}/{max_retries-1}")
+                # Only retransmit to clients who haven't ACK'd
+                for client in list(pending_acks[seq]):
+                    server_socket.sendto(packet, client)
+        else:
+            return
+    
+    print(f"[DELIVERY FAILED] SEQ={seq} - Max retries exceeded")
 
 
 def handle_ack(seq, client_address):

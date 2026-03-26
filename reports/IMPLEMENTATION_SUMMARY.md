@@ -54,7 +54,7 @@ Enter ALERT: Fire on 3rd floor!
 ## ✨ Key Features
 
 ### 1️⃣ Three Priority Levels
-- **🔴 HIGH** - Emergency alerts (sent immediately, 3 beeps)
+- **🔴 HIGH** - Emergency alerts (sent immediately, 5 beeps) 🔔🔔🔔🔔🔔
 - **🟡 NORMAL** - Standard messages (default)
 - **🔵 LOW** - Non-urgent messages
 
@@ -66,7 +66,8 @@ Enter ALERT: Fire on 3rd floor!
 ```
 
 ### 3️⃣ Alert Sound for HIGH Priority
-- 3 system beeps (using ASCII bell `\a`)
+- **5 system beeps** (🔔🔔🔔🔔🔔) for emergency alert
+- **Cross-platform support**: macOS, Windows, Linux
 - Automatic for HIGH priority messages
 
 ### 4️⃣ Priority Queue Management
@@ -135,9 +136,28 @@ print(f"\n{display_label} {message} (SEQ={seq})")
 ```python
 def play_alert_sound(priority):
     if priority == "HIGH":
-        for _ in range(3):
-            sys.stdout.write('\a')  # System beep
+        import os, platform
+        system = platform.system()
+        
+        if system == "Darwin":  # macOS
+            for _ in range(5):  # 5 beeps for emergency
+                os.system('osascript -e "beep" 2>/dev/null')
+                time.sleep(0.15)
+        elif system == "Windows":  # Windows
+            import winsound
+            for _ in range(5):
+                winsound.Beep(1000, 100)  # 1000Hz, 100ms duration
+                time.sleep(0.15)
+        else:  # Linux
+            for _ in range(5):
+                os.system('echo -e "\\a" 2>/dev/null || printf "\\a"')
+                time.sleep(0.15)
 ```
+
+**Supported Platforms:**
+- ✅ macOS (osascript beep)
+- ✅ Windows (winsound.Beep)
+- ✅ Linux (system bell)
 
 ---
 
@@ -192,7 +212,7 @@ Server Input:
 
 Client Output:
   🔴 [HIGH PRIORITY] Fire in building! (SEQ=1)
-  [3 system beeps play]
+  [5 system beeps play: 🔔🔔🔔🔔🔔]
 ```
 
 ### Scenario 2: Mixed Priorities
@@ -219,7 +239,7 @@ Clients receive in order:
 
 - [ ] Run server: `python -m server.server`
 - [ ] Run client: `python -m client.client`
-- [ ] Send HIGH priority message → See 🔴 RED + beeps
+- [ ] Send HIGH priority message → See 🔴 RED + 5 beeps 🔔🔔🔔🔔🔔
 - [ ] Send NORMAL message → See 🟡 YELLOW
 - [ ] Send LOW message → See 🔵 CYAN
 - [ ] Test multiple clients → All receive same messages
