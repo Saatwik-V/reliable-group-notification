@@ -1,0 +1,8 @@
+{
+  "num_clients": 15,
+  "num_messages": 20,
+  "delivery_rate": 100.0,
+  "avg_latency": 0.8167266845703125,
+  "total_messages_sent": 20,
+  "total_acks_received": 300
+}

@@ -1,11 +1,11 @@
 {
   "reliable": {
     "delivery": 100.0,
-    "latency": 1.2953917185465496
+    "latency": 1.2972672780354817
   },
   "best_effort": {
-    "delivery": 81.66666666666667,
-    "latency": 0.12933810551961264
+    "delivery": 70.0,
+    "latency": 0.13214747111002603
   },
   "test_params": {
     "messages": 20,
@@ -14,12 +14,12 @@
     "reliable_ack_success_rate": 0.95,
     "best_effort_delivery_rate": 0.75
   },
-  "timestamp": "2026-03-27 01:42:50",
+  "timestamp": "2026-03-27 01:53:28",
   "interpretation": {
     "reliable_delivery_percent": 100.0,
-    "best_effort_loss_percent": 18.33333333333333,
-    "reliability_improvement": 18.33333333333333,
-    "latency_overhead_ms": 1.166053613026937,
+    "best_effort_loss_percent": 30.0,
+    "reliability_improvement": 30.0,
+    "latency_overhead_ms": 1.1651198069254556,
     "recommendation": "Deploy RELIABLE system for mission-critical group notifications"
   }
 }

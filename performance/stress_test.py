@@ -65,7 +65,7 @@ class StressTestServer:
     def broadcast_to_all(self, message, priority="HIGH"):
         """Broadcast message to all connected clients"""
         seq = self.sent_messages + 1
-        packet = create_packet("ALERT", seq, priority, message).encode()
+        packet = create_packet("ALERT", seq, message, priority)
         
         with self.lock:
             broadcast_start = time.time()
@@ -133,7 +133,7 @@ class StressTestClient:
         self.socket.settimeout(0.1)
         
         # Send JOIN
-        join_packet = create_packet("JOIN", 1, "NORMAL", f"Client_{self.client_id}").encode()
+        join_packet = create_packet("JOIN", 1, f"Client_{self.client_id}", "NORMAL")
         self.socket.sendto(join_packet, self.server_addr)
         
         # Start receive thread
@@ -153,7 +153,7 @@ class StressTestClient:
                     self.last_seq = seq
                     
                     # Send ACK immediately
-                    ack_packet = create_packet("ACK", seq, "NORMAL", "RECEIVED").encode()
+                    ack_packet = create_packet("ACK", seq, "RECEIVED", "NORMAL")
                     self.socket.sendto(ack_packet, addr)
                     self.acks_sent += 1
             except socket.timeout:
