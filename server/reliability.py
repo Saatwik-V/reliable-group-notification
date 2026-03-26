@@ -1,6 +1,6 @@
 import time
 from protocol.packet_format import create_packet
-from server.client_manager import get_clients
+from server.client_manager import get_clients, remove_client
 
 pending_acks = {}
 seq_number = 0
@@ -50,6 +50,11 @@ def wait_for_acks(server_socket, seq, packet):
             return
     
     print(f"[DELIVERY FAILED] SEQ={seq} - Max retries exceeded")
+    
+    # Remove clients that failed to acknowledge
+    if seq in pending_acks:
+        for failed_client in list(pending_acks[seq]):
+            remove_client(failed_client)
 
 
 def handle_ack(seq, client_address):

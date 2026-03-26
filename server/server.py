@@ -2,7 +2,7 @@ import socket
 import threading
 
 from protocol.packet_format import parse_packet, create_packet
-from server.client_manager import add_client
+from server.client_manager import add_client, remove_client
 from server.reliability import reliable_broadcast, handle_ack
 from server.priority_queue import enqueue_message, dequeue_message, should_send_immediately
 
