@@ -2,7 +2,7 @@ import socket
 import threading
 
 from protocol.packet_format import parse_packet, create_packet
-from server.client_manager import add_client
+from server.client_manager import add_client, remove_client
 from server.reliability import reliable_broadcast, handle_ack
 from server.priority_queue import enqueue_message, dequeue_message, should_send_immediately
 
@@ -22,12 +22,15 @@ def receive_messages():
         packet_type, seq, priority, message = parse_packet(data)
 
         if packet_type == "JOIN":
+            print(f"[JOIN] Received JOIN request from {addr}")
             add_client(addr)
 
             ack = create_packet("JOIN_ACK", 0, "OK", "NORMAL")
             server_socket.sendto(ack, addr)
+            print(f"[JOIN_ACK_SENT] Sent JOIN_ACK to {addr}")
 
         elif packet_type == "ACK":
+            print(f"[ACK_HANDLER] Processing ACK for SEQ={seq}")
             handle_ack(seq, addr)
 
 
@@ -55,14 +58,18 @@ def send_alerts():
             # If HIGH priority, send immediately
             if should_send_immediately(priority):
                 print(f"[URGENT] HIGH priority message - sending immediately!")
+                print(f"[BROADCAST] Starting reliable delivery with timeout=2s, max_retries=3")
                 reliable_broadcast(server_socket, msg, priority)
             else:
                 # Otherwise, queue the message
+                print(f"[QUEUE_OPERATION] Adding {priority} priority message to queue")
                 enqueue_message(msg, priority, 0)  # seq will be set during broadcast
                 
-                # Process queue (broadcastqueued messages)
+                # Process queue (broadcast queued messages)
+                print(f"[QUEUE_OPERATION] Processing next message from queue")
                 queued_msg = dequeue_message()
                 if queued_msg:
+                    print(f"[BROADCAST] Starting reliable delivery for queued message")
                     reliable_broadcast(server_socket, queued_msg['message'], queued_msg['priority'])
 
 

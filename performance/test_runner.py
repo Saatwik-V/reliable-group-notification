@@ -379,12 +379,15 @@ def run_all_tests():
         test_full_integration,
     ]
     
-    # Run all tests
+    # Run all tests and track results
+    results = []
     for test in tests:
         try:
-            test()
+            result = test()
+            results.append(result)
         except Exception as e:
             print(f"   ⚠️  Test error: {str(e)}")
+            results.append(False)
     
     # Print summary
     print("\n" + "="*50)
@@ -396,17 +399,43 @@ def run_all_tests():
     
     from performance.metrics import test_results
     
-    total = test_results['passed'] + test_results['failed']
-    print(f"\n✅ Passed: {test_results['passed']}/{total}")
-    print(f"❌ Failed: {test_results['failed']}/{total}")
-    print(f"📊 Success Rate: {(test_results['passed']/total*100):.1f}%\n")
+    # Count actual passed/failed
+    passed = sum(1 for r in results if r)
+    failed = sum(1 for r in results if not r)
+    total = len(results)
+    
+    print(f"\n✅ Passed: {passed}/{total}")
+    print(f"❌ Failed: {failed}/{total}")
+    success_rate = (passed/total*100) if total > 0 else 0
+    print(f"📊 Success Rate: {success_rate:.1f}%\n")
+    
+    # Detailed test results
+    test_names = [
+        "Packet Format with Priority",
+        "Priority Levels",
+        "Socket Communication",
+        "Message Sequence Tracking",
+        "Packet Parsing Performance",
+        "Priority Queue Sorting",
+        "Latency Measurement",
+        "Delivery Rate Tracking",
+        "Priority Delivery Tracking",
+        "Full Integration"
+    ]
+    
+    print("📝 Individual Test Results:")
+    print("-" * 50)
+    for i, (name, result) in enumerate(zip(test_names, results), 1):
+        status = "✅ PASSED" if result else "❌ FAILED"
+        print(f"  {i:2d}. {status} - {name}")
+    print("-" * 50 + "\n")
     
     # Save results
     results_file = save_results_to_file()
     if results_file:
         print(f"📄 Results saved to: {results_file}\n")
     
-    return test_results['failed'] == 0
+    return failed == 0
 
 
 if __name__ == "__main__":
