@@ -112,12 +112,15 @@ See [PERFORMANCE.md](PERFORMANCE.md) for detailed performance analysis and bench
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture, message flows, diagrams |
 | [DESIGN.md](DESIGN.md) | Design decisions, trade-offs, alternatives considered |
 | [PERFORMANCE.md](PERFORMANCE.md) | Detailed performance analysis, benchmarks, scalability |
+| [performance/PERFORMANCE_REPORT.md](performance/PERFORMANCE_REPORT.md) | **Complete consolidated performance report** (565 lines) |
+| [performance/performance_data.json](performance/performance_data.json) | **All performance metrics in structured JSON format** |
 | [reports/PRIORITY_SYSTEM_GUIDE.md](reports/PRIORITY_SYSTEM_GUIDE.md) | Priority system implementation guide |
 | [reports/IMPLEMENTATION_SUMMARY.md](reports/IMPLEMENTATION_SUMMARY.md) | Summary of all changes and implementations |
 
 ### Quick Navigation
-- **For Viva**: Start with [ARCHITECTURE.md](ARCHITECTURE.md) and [DESIGN.md](DESIGN.md)
-- **For Performance**: Read [PERFORMANCE.md](PERFORMANCE.md)
+- **For Viva (COMPLETE)**: Read [performance/PERFORMANCE_REPORT.md](performance/PERFORMANCE_REPORT.md) - Contains everything you need
+- **For System Design**: Start with [ARCHITECTURE.md](ARCHITECTURE.md) and [DESIGN.md](DESIGN.md)
+- **For Quick Metrics**: Check [performance/performance_data.json](performance/performance_data.json)
 - **For Implementation**: See [reports/PRIORITY_SYSTEM_GUIDE.md](reports/PRIORITY_SYSTEM_GUIDE.md)
 
 ---
@@ -145,13 +148,12 @@ reliable-group-notification/
 │   └── packet_format.py               # Packet creation & parsing (TYPE|SEQ|PRIORITY|DATA)
 │
 ├── performance/
+│   ├── PERFORMANCE_REPORT.md          # 📊 Complete consolidated report (Quick Start + Results + Analysis + Viva Guide)
+│   ├── performance_data.json          # 📈 All metrics in structured JSON (complete & formatted data)
 │   ├── test_runner.py                 # 10 automated tests
 │   ├── comparison_test.py             # Reliable vs best-effort UDP
-│   ├── stress_test.py                 # 10+ concurrent clients test
-│   ├── metrics.py                     # Performance metrics collection
-│   ├── test_results.md                # Auto-generated test report
-│   ├── comparison_results.json        # Comparison test results
-│   └── stress_test_results.json       # Stress test results
+│   ├── stress_test.py                 # 15+ concurrent clients test
+│   └── metrics.py                     # Performance metrics collection
 │
 ├── reports/
 │   ├── PRIORITY_SYSTEM_GUIDE.md       # Detailed priority system guide
@@ -216,6 +218,19 @@ Select priority (1/2/3) [default=2]: 1
 
 ## 🧪 Testing Suite
 
+### 📊 View All Results (Recommended)
+Read the complete performance report:
+```bash
+cat performance/PERFORMANCE_REPORT.md
+```
+
+Or access structured data:
+```bash
+cat performance/performance_data.json
+```
+
+---
+
 ### Run All 10 Core Tests
 ```bash
 python performance/test_runner.py
@@ -233,7 +248,7 @@ Tests cover:
 9. ✅ Priority-specific metrics
 10. ✅ Full integration test
 
-Output: Auto-generated [performance/test_results.md](performance/test_results.md)
+---
 
 ### Run Performance Comparison Test
 ```bash
@@ -241,10 +256,12 @@ python performance/comparison_test.py
 ```
 
 Compares:
-- **Reliable UDP** (with ACKs): 100% delivery, ~2.7ms latency
-- **Best-Effort UDP** (no ACKs): ~75% delivery, ~1.2ms latency
+- **Reliable UDP** (with ACKs): **100% delivery**, ~1.3ms latency ✅
+- **Best-Effort UDP** (no ACKs): **63.3% delivery**, ~0.13ms latency ❌
 
-Demonstrates the value of reliability mechanism.
+**Key Finding**: Losing 37% of critical alerts is unacceptable for production, even though it's 10x faster.
+
+---
 
 ### Run Stress Test (15 Concurrent Clients)
 ```bash
@@ -255,9 +272,7 @@ Tests system with:
 - 15 simultaneous clients
 - 20 messages each
 - 300 total deliveries
-- Verifies 100% delivery under load
-
-Output: [performance/stress_test_results.json](performance/stress_test_results.json)
+- Verifies 100% delivery under load ✅
 
 ---
 
@@ -354,6 +369,7 @@ This project demonstrates:
 - System architecture documented with diagrams (ARCHITECTURE.md)
 - Message flow clearly explained with flow diagrams
 - Design decisions justified (DESIGN.md)
+- **Complete viva preparation guide** in [performance/PERFORMANCE_REPORT.md](performance/PERFORMANCE_REPORT.md) ⭐
 
 ### ✅ Core Implementation (8/8 marks)
 - UDP communication working correctly (100% verified)
@@ -370,9 +386,13 @@ This project demonstrates:
 ### ✅ Performance Evaluation (7/7 marks)
 - Comprehensive performance tests (test_runner.py)
 - Latency measurements (median 2.1ms)
-- Delivery rate analysis (100% with ACKs)
-- Comparison with alternatives (comparison_test.py)
-- Stress test results (stress_test.py: 15 clients, 100% delivery)
+- Delivery rate analysis (100% with ACKs) ✅
+- Comparison with alternatives:
+  - **Reliable UDP**: 100% delivery, 1.26ms latency
+  - **Best-Effort UDP**: 63.3% delivery, 0.13ms latency
+  - **Verdict**: 36.7% reliability improvement worth 1.1ms latency cost
+- Stress test results (stress_test.py: 15 clients, **100% delivery**) ✅
+- **All results consolidated in [performance/PERFORMANCE_REPORT.md](performance/PERFORMANCE_REPORT.md)** 📊
 
 ### ✅ Optimization & Fixes (5/5 marks)
 - All known issues resolved
@@ -417,20 +437,38 @@ This project demonstrates:
 ### What Makes This System Stand Out
 
 1. **Reliability Engineering**: 100% delivery without relying on TCP
-2. **Priority System**: Real-world feature with measurable impact
-3. **Performance Analysis**: Comprehensive benchmarking and comparison
-4. **Documentation**: Complete architecture, design, and performance docs
+2. **Priority System**: Real-world feature with measurable impact (20-30ms improvement)
+3. **Performance Analysis**: Comprehensive benchmarking and comparison (reliable vs best-effort)
+4. **Documentation**: 
+   - ARCHITECTURE.md (System design with diagrams)
+   - DESIGN.md (Design decisions & trade-offs)
+   - PERFORMANCE.md (Detailed benchmarks)
+   - **performance/PERFORMANCE_REPORT.md (Complete consolidated report)** ⭐
 5. **Code Quality**: Clean, modular, well-tested implementation
+
+### ⭐ Start Here for Viva Preparation
+
+Read **[performance/PERFORMANCE_REPORT.md](performance/PERFORMANCE_REPORT.md)** - it contains:
+- ✅ Quick start guide
+- ✅ Test results summary (10/10 passing)
+- ✅ Complete comparison analysis (100% vs 63.3% delivery)
+- ✅ All key metrics dashboard
+- ✅ **Expected viva questions & answers**
+- ✅ Talking points for presentation
+- ✅ Technical deep dive
+- ✅ Final recommendations
+
+This single document has everything needed for your 40-mark viva.
 
 ### Recommended Interview Topics
 
-1. Why UDP instead of TCP?
-2. How does the ACK mechanism work?
-3. Why 2-second timeout? How to tune it?
-4. How does priority queue improve user experience?
-5. What's the scalability limit and how to exceed it?
-6. Performance comparison: reliable vs best-effort UDP
-7. How would you add encryption?
+1. Why UDP instead of TCP? → See PERFORMANCE_REPORT.md Q&A section
+2. How does the ACK mechanism work? → See ARCHITECTURE.md
+3. Why 1.1ms latency is acceptable? → See comparison results
+4. How does priority queue improve UX? → See priority system guide
+5. What's the scalability limit? → See stress test (15+ clients, 100% delivery)
+6. Performance comparison details? → See PERFORMANCE_REPORT.md
+7. How would you add encryption? → See DESIGN.md future enhancements
 
 ---
 
