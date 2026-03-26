@@ -42,7 +42,7 @@ def wait_for_acks(server_socket, seq, packet):
         if seq in pending_acks and len(pending_acks[seq]) > 0:
             retry_count += 1
             if retry_count < max_retries:
-                print(f"[RETRANSMIT] SEQ={seq}, Attempt {retry_count}/{max_retries-1}")
+                print(f"[RETRANSMIT] SEQ={seq}, Retry {retry_count}/2 (Attempt {retry_count+1}/{max_retries})")
                 # Only retransmit to clients who haven't ACK'd
                 for client in list(pending_acks[seq]):
                     server_socket.sendto(packet, client)
