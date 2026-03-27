@@ -49,17 +49,21 @@ client_udp_port = client_socket.getsockname()[1]
 # -----------------------------
 def join_server():
     """Send JOIN request to server via UDP"""
+    print(f"[JOIN_CLIENT] Starting connection to {SERVER_IP}:{SERVER_PORT}")
     join_packet = create_packet("JOIN", 0, "", "NORMAL")
+    print(f"[PACKET_CREATED] Created JOIN packet")
     client_socket.sendto(join_packet, (SERVER_IP, SERVER_PORT))
-    print("[JOIN REQUEST SENT]")
+    print("[JOIN REQUEST SENT] Waiting for JOIN_ACK...")
     
     # Wait for JOIN_ACK from server
     try:
         data, _ = client_socket.recvfrom(BUFFER_SIZE)
         packet_type, seq, priority, message = parse_packet(data)
+        print(f"[PACKET_RECEIVED] Received packet type: {packet_type}")
         
         if packet_type == "JOIN_ACK":
             print(Colors.GREEN + "[JOIN ACK RECEIVED] Connected to server" + Colors.RESET)
+            print(f"[CLIENT_PORT] Listening on port {client_udp_port}")
     except Exception as e:
         print(f"[ERROR] Failed to join server: {e}")
 
@@ -108,18 +112,23 @@ def play_alert_sound(priority):
 # RECEIVE ALERTS (UDP)
 # -----------------------------
 def receive_messages():
+    print("[LISTEN] Client waiting for alerts...")
     while True:
         try:
             data, _ = client_socket.recvfrom(BUFFER_SIZE)
+            print(f"[ALERT_RECEIVED] Got {len(data)} bytes")
 
             packet_type, seq, priority, message = parse_packet(data)
+            print(f"[PACKET_PARSED] Type={packet_type}, SEQ={seq}, Priority={priority}")
 
             if packet_type == "ALERT":
                 # Check if we've already received this sequence number (duplicate prevention)
                 with received_sequences_lock:
                     if seq in received_sequences:
-                        continue  # Silently ignore duplicates
+                        print(f"[DUPLICATE_IGNORED] SEQ={seq} (already received)")
+                        continue
                     received_sequences.add(seq)
+                    print(f"[SEQUENCE_TRACKED] Added SEQ={seq} to received list")
                 
                 # Get display format for this priority
                 display_label, priority_name, beep_count = PRIORITY_DISPLAY.get(
@@ -131,9 +140,12 @@ def receive_messages():
                 
                 # Play alert sound for HIGH priority
                 if priority == "HIGH":
+                    print(f"[ALERT_SOUND] Playing 5 emergency beeps...")
                     play_alert_sound(priority)
+                    print(f"[ALERT_SOUND] Beeps completed")
                 
                 # Send ACK back to server
+                print(f"[ACK_SENDING] Sending ACK for SEQ={seq} to server")
                 send_ack(client_socket, (SERVER_IP, SERVER_PORT), seq)
 
             elif packet_type == "JOIN_ACK":
@@ -148,15 +160,22 @@ def receive_messages():
 # MAIN FUNCTION
 # -----------------------------
 def main():
+    print("\n" + "="*50)
     print("[CLIENT STARTED]")
+    print(f"[CONFIG] Server: {SERVER_IP}:{SERVER_PORT}")
+    print(f"[CONFIG] Buffer size: {BUFFER_SIZE} bytes")
+    print("="*50)
 
     # Step 1: JOIN server using UDP
+    print("\n[STEP 1] Joining server...")
     join_server()
 
     # Step 2: Start receiving alerts (UDP)
+    print("\n[STEP 2] Starting message listener thread...")
     threading.Thread(target=receive_messages, daemon=True).start()
 
     # Keep client alive
+    print("[STATUS] Client is running. Waiting for alerts...\n")
     while True:
         pass
 
