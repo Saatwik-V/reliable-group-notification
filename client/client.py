@@ -8,8 +8,10 @@ from protocol.packet_format import parse_packet, create_packet
 from client.client_utils import send_ack
 
 # Track received message sequences to prevent duplicates
-received_sequences = set()
+# Uses tuple (seq, timestamp) to expire old entries after 10s
+received_sequences = {}  # {seq: timestamp}
 received_sequences_lock = threading.Lock()
+DUPLICATE_TIMEOUT = 10  # Seconds to remember sequence numbers
 
 # ANSI Color codes for terminal output
 class Colors:
@@ -122,12 +124,22 @@ def receive_messages():
             print(f"[PACKET_PARSED] Type={packet_type}, SEQ={seq}, Priority={priority}")
 
             if packet_type == "ALERT":
-                # Check if we've already received this sequence number (duplicate prevention)
+                # Check if we've already received this sequence number (duplicate prevention with timeout)
                 with received_sequences_lock:
+                    current_time = time.time()
+                    
+                    # Clean up old entries older than DUPLICATE_TIMEOUT
+                    expired_seqs = [s for s, t in received_sequences.items() if current_time - t > DUPLICATE_TIMEOUT]
+                    for s in expired_seqs:
+                        del received_sequences[s]
+                    
+                    # Check if this is a duplicate within the timeout window
                     if seq in received_sequences:
-                        print(f"[DUPLICATE_IGNORED] SEQ={seq} (already received)")
+                        print(f"[DUPLICATE_IGNORED] SEQ={seq} (already received {current_time - received_sequences[seq]:.1f}s ago)")
                         continue
-                    received_sequences.add(seq)
+                    
+                    # Mark this sequence as received
+                    received_sequences[seq] = current_time
                     print(f"[SEQUENCE_TRACKED] Added SEQ={seq} to received list")
                 
                 # Get display format for this priority

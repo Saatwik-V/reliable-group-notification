@@ -34,7 +34,7 @@ def wait_for_acks(server_socket, seq, packet):
         # Wait for ACKs with timeout
         while time.time() - start < timeout:
             if seq not in pending_acks or len(pending_acks[seq]) == 0:
-                print(f"[ACK SUCCESS] SEQ={seq} - All clients acknowledged")
+                print(f"[SEND SUCCESS] SEQ={seq} - All clients received")
                 return
             time.sleep(0.1)  # Check every 100ms instead of busy waiting
         
@@ -60,4 +60,3 @@ def wait_for_acks(server_socket, seq, packet):
 def handle_ack(seq, client_address):
     if seq in pending_acks and client_address in pending_acks[seq]:
         pending_acks[seq].remove(client_address)
-        print(f"[ACK RECEIVED] SEQ={seq} from {client_address}")

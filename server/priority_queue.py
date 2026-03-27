@@ -34,7 +34,7 @@ def enqueue_message(message, priority, seq):
     # Sort by priority (lower number = higher priority)
     message_queue.sort(key=lambda x: PRIORITY_LEVELS.get(x['priority'], 1))
     
-    print(f"[QUEUE] Message SEQ={seq} added with priority {priority} (Queue size: {len(message_queue)})")
+    print(f"[QUEUE ENQUEUE] {priority} msg SEQ={seq} | Queue size: {len(message_queue)}")
 
 
 def dequeue_message():
@@ -46,7 +46,7 @@ def dequeue_message():
     """
     if message_queue:
         msg = message_queue.pop(0)
-        print(f"[DEQUEUE] Message SEQ={msg['seq']} ({msg['priority']}) from queue")
+        print(f"[QUEUE DEQUEUE] {msg['priority']} msg SEQ={msg['seq']} removed | Queue size: {len(message_queue)}")
         return msg
     return None
 
