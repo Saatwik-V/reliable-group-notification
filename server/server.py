@@ -3,8 +3,8 @@ import threading
 import time
 
 from protocol.packet_format import parse_packet, create_packet
-from server.client_manager import add_client, remove_client
-from server.reliability import reliable_broadcast, handle_ack
+from server.client_manager import add_client, remove_client, get_clients_list, get_clients
+from server.reliability import reliable_broadcast, selective_broadcast, handle_ack
 from server.priority_queue import enqueue_message, dequeue_message, should_send_immediately, get_queue_size
 
 SERVER_IP = "127.0.0.1"
@@ -35,46 +35,153 @@ def receive_messages():
 
 def send_alerts():
     """
-    Send alerts with priority handling.
+    Send alerts with priority handling and selective client targeting.
     HIGH priority → sent immediately
     NORMAL/LOW → queued and processed sequentially
     """
     while True:
-        print("\n=== Alert Menu ===")
-        print("1. Send single alert")
-        print("2. Queue multiple messages (batch demo)")
-        print("3. Process all queued messages")
+        print("\n" + "="*50)
+        print("=== ALERT MENU ===")
+        print("="*50)
+        print("1. Send single alert (all clients)")
+        print("2. Send single alert (selective clients)")
+        print("3. Queue multiple messages (batch demo)")
+        print("4. Process all queued messages")
+        print("5. View connected clients")
         
-        mode_choice = input("Select mode (1/2/3) [default=1]: ").strip()
+        mode_choice = input("\nSelect mode (1-5) [default=1]: ").strip()
         
-        if mode_choice == "2":
-            batch_queue_mode()
+        if mode_choice == "5":
+            view_clients()
+        elif mode_choice == "2":
+            send_selective_alert()
         elif mode_choice == "3":
+            batch_queue_mode()
+        elif mode_choice == "4":
             process_all_queued()
         else:
-            # Mode 1: Send single alert
-            print("\n--- Enter Alert ---")
-            print("1. HIGH   (Emergency/Fire Alert)")
-            print("2. NORMAL (Standard Message) [default]")
-            print("3. LOW    (Low Urgency)")
-            
-            priority_choice = input("Select priority (1/2/3) [default=2]: ").strip()
-            
-            # Map choice to priority level
-            priority_map = {"1": "HIGH", "2": "NORMAL", "3": "LOW", "": "NORMAL"}
-            priority = priority_map.get(priority_choice, "NORMAL")
-            
-            msg = input("Enter ALERT: ").strip()
-            
-            if msg:
-                # If HIGH priority, send immediately (bypasses queue)
-                if should_send_immediately(priority):
-                    print(f"[BYPASS QUEUE] HIGH priority - sending immediately, NOT queued!")
-                    reliable_broadcast(server_socket, msg, priority)
-                else:
-                    # Otherwise, queue the message
-                    print(f"[QUEUE] Adding {priority} priority message to queue")
-                    enqueue_message(msg, priority, 0)
+            # Mode 1: Send single alert to all clients
+            send_single_alert(selective=False)
+
+
+def view_clients():
+    """Display all connected clients"""
+    print("\n" + "-"*50)
+    print("CONNECTED CLIENTS:")
+    print("-"*50)
+    clients_list = get_clients_list()
+    print(clients_list)
+    print("-"*50)
+
+
+def select_clients():
+    """
+    Prompt user to select which clients should receive the message.
+    
+    Returns:
+        list: List of selected client IDs, or None for all clients
+    """
+    clients = get_clients()
+    if not clients:
+        print("[ERROR] No clients connected!")
+        return None
+    
+    print("\n--- SELECT CLIENTS ---")
+    print(get_clients_list())
+    
+    client_ids = sorted(clients.keys())
+    while True:
+        selection = input("\nEnter client IDs to receive message (comma-separated, or 'all'): ").strip().lower()
+        
+        if selection == "all":
+            return None  # None means all clients
+        
+        try:
+            selected = [int(x.strip()) for x in selection.split(",")]
+            # Validate all IDs exist
+            if all(cid in client_ids for cid in selected):
+                return selected
+            else:
+                invalid = [cid for cid in selected if cid not in client_ids]
+                print(f"[ERROR] Invalid client IDs: {invalid}")
+        except ValueError:
+            print("[ERROR] Please enter valid integer IDs or 'all'")
+
+
+def send_single_alert(selective=False):
+    """Send a single alert message"""
+    print("\n--- ENTER ALERT ---")
+    print("1. HIGH   (Emergency/Fire Alert)")
+    print("2. NORMAL (Standard Message) [default]")
+    print("3. LOW    (Low Urgency)")
+    
+    priority_choice = input("Select priority (1/2/3) [default=2]: ").strip()
+    
+    # Map choice to priority level
+    priority_map = {"1": "HIGH", "2": "NORMAL", "3": "LOW", "": "NORMAL"}
+    priority = priority_map.get(priority_choice, "NORMAL")
+    
+    msg = input("Enter ALERT: ").strip()
+    
+    if not msg:
+        print("[SKIP] No message entered")
+        return
+    
+    # Get client selection if selective mode
+    selected_client_ids = None
+    if selective:
+        selected_client_ids = select_clients()
+        if selected_client_ids is None and len(get_clients()) == 0:
+            return
+    
+    # If HIGH priority, send immediately (bypasses queue)
+    if should_send_immediately(priority):
+        print(f"[BYPASS QUEUE] HIGH priority - sending immediately, NOT queued!")
+        if selective and selected_client_ids is not None:
+            selective_broadcast(server_socket, msg, priority, selected_client_ids)
+        else:
+            reliable_broadcast(server_socket, msg, priority)
+    else:
+        # Otherwise, queue the message
+        print(f"[QUEUE] Adding {priority} priority message to queue")
+        enqueue_message(msg, priority, 0)
+
+
+def send_selective_alert():
+    """Send alert to specific selected clients"""
+    print("\n--- SELECTIVE ALERT MODE ---")
+    selected_client_ids = select_clients()
+    
+    if selected_client_ids is None:
+        if len(get_clients()) > 0:
+            print("[INFO] Selected: All clients")
+        else:
+            return
+    else:
+        print(f"[INFO] Selected Client IDs: {selected_client_ids}")
+    
+    # Get priority
+    print("\n1. HIGH   (Emergency/Fire Alert)")
+    print("2. NORMAL (Standard Message) [default]")
+    print("3. LOW    (Low Urgency)")
+    
+    priority_choice = input("Select priority (1/2/3) [default=2]: ").strip()
+    priority_map = {"1": "HIGH", "2": "NORMAL", "3": "LOW", "": "NORMAL"}
+    priority = priority_map.get(priority_choice, "NORMAL")
+    
+    msg = input("Enter ALERT: ").strip()
+    
+    if not msg:
+        print("[SKIP] No message entered")
+        return
+    
+    # Send based on priority
+    if should_send_immediately(priority):
+        print(f"[BYPASS QUEUE] HIGH priority - sending immediately!")
+        selective_broadcast(server_socket, msg, priority, selected_client_ids)
+    else:
+        print(f"[QUEUE] Adding {priority} priority message to queue")
+        enqueue_message(msg, priority, 0)
 
 
 def batch_queue_mode():
