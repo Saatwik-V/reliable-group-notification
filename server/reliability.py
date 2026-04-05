@@ -81,8 +81,8 @@ def selective_broadcast(server_socket, message, priority="NORMAL", selected_clie
 
 
 def wait_for_acks(server_socket, seq, packet):
-    timeout = 2
-    max_retries = 3
+    timeout = 0.5  # OPTIMIZED: Reduced from 2s for faster recovery on localhost
+    max_retries = 2  # OPTIMIZED: Reduced from 3 - localhost is highly reliable
     retry_count = 0
 
     while retry_count < max_retries:

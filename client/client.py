@@ -150,15 +150,15 @@ def receive_messages():
                 # Display message with priority color
                 print(f"\n{display_label} {message} (SEQ={seq})")
                 
-                # Play alert sound for HIGH priority
+                # OPTIMIZED: Send ACK immediately first (before sound) to minimize RTT
+                print(f"[ACK_SENDING] Sending ACK for SEQ={seq} to server")
+                send_ack(client_socket, (SERVER_IP, SERVER_PORT), seq)
+                
+                # Play alert sound for HIGH priority (non-blocking UI feedback)
                 if priority == "HIGH":
                     print(f"[ALERT_SOUND] Playing 5 emergency beeps...")
                     play_alert_sound(priority)
                     print(f"[ALERT_SOUND] Beeps completed")
-                
-                # Send ACK back to server
-                print(f"[ACK_SENDING] Sending ACK for SEQ={seq} to server")
-                send_ack(client_socket, (SERVER_IP, SERVER_PORT), seq)
 
             elif packet_type == "JOIN_ACK":
                 print(Colors.GREEN + "[JOIN ACK RECEIVED]" + Colors.RESET)
