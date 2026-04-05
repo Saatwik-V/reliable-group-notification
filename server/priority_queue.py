@@ -14,7 +14,7 @@ import time
 message_queue = []
 
 
-def enqueue_message(message, priority, seq):
+def enqueue_message(message, priority, seq, client_ids=None):
     """
     Add a message to the priority queue.
     
@@ -22,19 +22,27 @@ def enqueue_message(message, priority, seq):
         message (str): The message content
         priority (str): Priority level (HIGH, NORMAL, LOW)
         seq (int): Sequence number
+        client_ids (list): Optional list of client IDs to receive this message
+                          If None, message goes to all clients
     """
     timestamp = time.time()
     message_queue.append({
         'priority': priority,
         'seq': seq,
         'message': message,
-        'timestamp': timestamp
+        'timestamp': timestamp,
+        'client_ids': client_ids  # None = all clients, list = specific clients
     })
     
     # Sort by priority (lower number = higher priority)
     message_queue.sort(key=lambda x: PRIORITY_LEVELS.get(x['priority'], 1))
     
-    print(f"[QUEUE ENQUEUE] {priority} msg SEQ={seq} | Queue size: {len(message_queue)}")
+    if client_ids:
+        clients_str = f"Client IDs: {client_ids}"
+    else:
+        clients_str = "All clients"
+    
+    print(f"[QUEUE ENQUEUE] {priority} msg SEQ={seq} | {clients_str} | Queue size: {len(message_queue)}")
 
 
 def dequeue_message():

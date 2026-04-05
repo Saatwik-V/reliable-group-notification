@@ -36,6 +36,7 @@ def receive_messages():
 def send_alerts():
     """
     Send alerts with priority handling and selective client targeting.
+    Supports both immediate and queued delivery to all or specific clients.
     HIGH priority → sent immediately
     NORMAL/LOW → queued and processed sequentially
     """
@@ -45,7 +46,7 @@ def send_alerts():
         print("="*50)
         print("1. Send single alert (all clients)")
         print("2. Send single alert (selective clients)")
-        print("3. Queue multiple messages (batch demo)")
+        print("3. Queue messages (batch mode - with selective option)")
         print("4. Process all queued messages")
         print("5. View connected clients")
         
@@ -109,7 +110,7 @@ def select_clients():
 
 
 def send_single_alert(selective=False):
-    """Send a single alert message"""
+    """Send a single alert message with optional client selection"""
     print("\n--- ENTER ALERT ---")
     print("1. HIGH   (Emergency/Fire Alert)")
     print("2. NORMAL (Standard Message) [default]")
@@ -134,21 +135,16 @@ def send_single_alert(selective=False):
         if selected_client_ids is None and len(get_clients()) == 0:
             return
     
-    # If HIGH priority, send immediately (bypasses queue)
-    if should_send_immediately(priority):
-        print(f"[BYPASS QUEUE] HIGH priority - sending immediately, NOT queued!")
-        if selective and selected_client_ids is not None:
-            selective_broadcast(server_socket, msg, priority, selected_client_ids)
-        else:
-            reliable_broadcast(server_socket, msg, priority)
+    # Send immediately - all priorities (no queueing in this mode)
+    print(f"[SEND ALERT] Sending {priority} priority alert...")
+    if selective and selected_client_ids is not None:
+        selective_broadcast(server_socket, msg, priority, selected_client_ids)
     else:
-        # Otherwise, queue the message
-        print(f"[QUEUE] Adding {priority} priority message to queue")
-        enqueue_message(msg, priority, 0)
+        reliable_broadcast(server_socket, msg, priority)
 
 
 def send_selective_alert():
-    """Send alert to specific selected clients"""
+    """Send alert to specific selected clients - sends immediately"""
     print("\n--- SELECTIVE ALERT MODE ---")
     selected_client_ids = select_clients()
     
@@ -175,25 +171,39 @@ def send_selective_alert():
         print("[SKIP] No message entered")
         return
     
-    # Send based on priority
-    if should_send_immediately(priority):
-        print(f"[BYPASS QUEUE] HIGH priority - sending immediately!")
-        selective_broadcast(server_socket, msg, priority, selected_client_ids)
-    else:
-        print(f"[QUEUE] Adding {priority} priority message to queue")
-        enqueue_message(msg, priority, 0)
+    # Send immediately - all priorities sent directly (no queueing)
+    print(f"[SEND ALERT] Sending {priority} priority alert to selected clients...")
+    selective_broadcast(server_socket, msg, priority, selected_client_ids)
 
 
 def batch_queue_mode():
     """
-    Add multiple messages to queue to demonstrate priority bypassing.
+    Add multiple messages to queue with selective client targeting.
     """
     print("\n=== Batch Queue Mode ===")
     print("Enter messages to queue (one per line, empty line to finish):")
     messages = []
     
+    # Get default client selection for all messages (or per-message)
+    use_defaults = input("\nUse same clients for all messages? (y/n) [default=y]: ").strip().lower()
+    
+    default_client_ids = None
+    if use_defaults != "n":
+        print("\n--- SELECT CLIENTS FOR ALL MESSAGES ---")
+        print(get_clients_list())
+        selection = input("\nEnter client IDs (comma-separated, or 'all') [default=all]: ").strip().lower()
+        
+        if selection and selection != "all":
+            try:
+                default_client_ids = [int(x.strip()) for x in selection.split(",")]
+            except ValueError:
+                print("[ERROR] Invalid format, using all clients")
+                default_client_ids = None
+        # else: None means all clients
+    
+    # Get messages
     while True:
-        msg = input("Enter message (or press Enter to finish): ").strip()
+        msg = input("\nEnter message (or press Enter to finish): ").strip()
         if not msg:
             break
         
@@ -201,25 +211,53 @@ def batch_queue_mode():
         priority_map = {"1": "HIGH", "2": "NORMAL", "3": "LOW", "": "NORMAL"}
         priority = priority_map.get(priority_choice, "NORMAL")
         
-        messages.append((msg, priority))
-        print(f"  Added: {priority} message")
+        # Get clients for this message (if not using defaults)
+        client_ids = default_client_ids
+        if use_defaults == "n":
+            print(f"  --- SELECT CLIENTS FOR THIS MESSAGE ---")
+            print(f"  {get_clients_list()}")
+            selection = input("  Enter client IDs (comma-separated, or 'all'): ").strip().lower()
+            
+            if selection == "all":
+                client_ids = None
+            else:
+                try:
+                    client_ids = [int(x.strip()) for x in selection.split(",")]
+                except ValueError:
+                    print("  [ERROR] Invalid format, using all clients")
+                    client_ids = None
+        
+        # Format for display
+        clients_str = f"Clients: {client_ids}" if client_ids else "Clients: all"
+        messages.append((msg, priority, client_ids))
+        print(f"  Added: {priority} message → {clients_str}")
     
     # Add all messages to queue
-    print(f"\n[BATCH] Adding {len(messages)} messages to queue...")
-    for msg, priority in messages:
-        if should_send_immediately(priority):
-            print(f"[BATCH] HIGH priority msg sent immediately (NOT queued): {msg}")
-            reliable_broadcast(server_socket, msg, priority)
-        else:
-            enqueue_message(msg, priority, 0)
-    
-    print(f"\n[BATCH] {get_queue_size()} messages now in queue")
-    print("[TIP] Use 'Mode 3: Process all queued messages' to send them")
+    if messages:
+        print(f"\n[BATCH] Adding {len(messages)} messages to queue...")
+        for msg, priority, client_ids in messages:
+            if should_send_immediately(priority):
+                # HIGH priority - send immediately
+                clients_str = f"Clients: {client_ids}" if client_ids else "Clients: all"
+                print(f"[BATCH] HIGH priority msg sent immediately (NOT queued): {msg} [{clients_str}]")
+                if client_ids:
+                    selective_broadcast(server_socket, msg, priority, client_ids)
+                else:
+                    reliable_broadcast(server_socket, msg, priority)
+            else:
+                # Queue for later
+                enqueue_message(msg, priority, 0, client_ids)
+        
+        print(f"\n[BATCH] {get_queue_size()} messages now in queue")
+        print("[TIP] Use 'Mode 4: Process all queued messages' to send them")
+    else:
+        print("[BATCH] No messages added")
 
 
 def process_all_queued():
     """
     Process and send all queued messages one by one.
+    Respects selective client targeting for each message.
     """
     queue_size = get_queue_size()
     if queue_size == 0:
@@ -232,8 +270,16 @@ def process_all_queued():
         count += 1
         queued_msg = dequeue_message()
         if queued_msg:
-            print(f"[SEND {count}/{queue_size}] Broadcasting {queued_msg['priority']} message: {queued_msg['message']}")
-            reliable_broadcast(server_socket, queued_msg['message'], queued_msg['priority'])
+            client_ids = queued_msg.get('client_ids')
+            clients_str = f"Clients: {client_ids}" if client_ids else "Clients: all"
+            print(f"[SEND {count}/{queue_size}] {queued_msg['priority']} message: {queued_msg['message']} [{clients_str}]")
+            
+            # Send selectively if clients specified, otherwise broadcast
+            if client_ids:
+                selective_broadcast(server_socket, queued_msg['message'], queued_msg['priority'], client_ids)
+            else:
+                reliable_broadcast(server_socket, queued_msg['message'], queued_msg['priority'])
+            
             time.sleep(1)  # Small delay between sends
     
     print(f"[QUEUE] All {count} messages processed!")
