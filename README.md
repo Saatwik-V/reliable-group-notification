@@ -5,6 +5,12 @@
 <b>Team project</b> (this is a fork) &nbsp;·&nbsp; <b>My part:</b> the server reliability layer, priority queue, queue-full handling, selective messaging and the performance scripts &nbsp;·&nbsp; <a href="#try-it">Try it</a>
 </p>
 
+## Watch it in under a minute
+
+https://github.com/user-attachments/assets/ea1b10e4-bd7d-4729-ada0-6431b4d3a598
+
+<sub>A real localhost run: one server, three clients, an alert to everyone, an alert to chosen clients, then a client that stops answering. The lines are condensed from the project's own logs.</sub>
+
 ## What it does
 
 A server sends alerts to a group of clients over UDP, which on its own never confirms delivery. This project adds that guarantee on top. Each alert has a sequence number, each client answers with an ACK, and anything unanswered is sent again.
