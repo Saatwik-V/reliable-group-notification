@@ -1,4 +1,7 @@
-<img src="docs/assets/banner.svg" width="100%" alt="UDP Alerts: priority-aware group alerts over UDP that retry until clients acknowledge">
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/assets/banner-phone.svg">
+  <img src="docs/assets/banner.svg" width="100%" alt="UDP Alerts: priority-aware group alerts over UDP that retry until clients acknowledge">
+</picture>
 
 <p align="center">
 <br>
@@ -25,7 +28,10 @@ A server sends alerts to a group of clients over UDP, which on its own never con
 
 ## How it works
 
-<img src="docs/assets/flow.svg" width="100%" alt="Server with a priority queue sends ALERT packets to clients, clients answer with ACK, and unacknowledged alerts are retransmitted after 0.5 seconds">
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/assets/flow-phone.svg">
+  <img src="docs/assets/flow.svg" width="100%" alt="Server with a priority queue sends ALERT packets to clients, clients answer with ACK, and unacknowledged alerts are retransmitted after 0.5 seconds">
+</picture>
 
 Every packet is a plain text line, `TYPE|SEQ|PRIORITY|DATA`, on UDP port 5000. Clients announce themselves with a JOIN. The design is in [`reports/ARCHITECTURE.md`](reports/ARCHITECTURE.md) and [`reports/DESIGN.md`](reports/DESIGN.md). It uses only the Python standard library.
 
