@@ -1,52 +1,62 @@
-# Reliable Group Notification System
+<img src="docs/assets/banner.svg" width="100%" alt="UDP Alerts: priority-aware group alerts over UDP that retry until clients acknowledge">
 
-Priority-aware group alerts over **UDP sockets**, with an application-level reliability layer (acknowledgements and retransmission). Written in Python using only the standard library.
+<p align="center">
+<br>
+<b>Team project</b> (this is a fork) &nbsp;·&nbsp; <b>My part:</b> the server reliability layer, priority queue, queue-full handling, selective messaging and the performance scripts &nbsp;·&nbsp; <a href="#try-it">Try it</a>
+</p>
 
-> **Team project** (this is a fork). **My contribution (Saatwik):** work on the server reliability layer, priority queue, queue-full handling, selective client messaging and performance scripts.
+## What it does
 
-## Features
-- **ACK-based reliability:** the server retransmits unacknowledged alerts (0.5 s timeout, bounded retries) and reports a failure when retries are exhausted.
-- **Priority queue:** HIGH, NORMAL and LOW alerts.
-- **Selective messaging:** send to chosen clients.
-- **Client output:** colour-coded alerts, with beeps for HIGH priority.
+A server sends alerts to a group of clients over UDP, which on its own never confirms delivery. This project adds that guarantee on top. Each alert has a sequence number, each client answers with an ACK, and anything unanswered is sent again.
 
-## Architecture
+<table>
+  <tr>
+    <td width="33%" valign="top"><h3>Retries until heard</h3>No ACK within 0.5 s means a retransmit. After a bounded number of tries the server reports a failure.</td>
+    <td width="33%" valign="top"><h3>Urgent first</h3>HIGH, NORMAL and LOW alerts share one priority queue, and a full queue is handled instead of dropped silently.</td>
+    <td width="33%" valign="top"><h3>Send to some</h3>Alerts can go to everyone or to chosen clients. Clients show colour-coded alerts and beep on HIGH.</td>
+  </tr>
+</table>
 
-```
-                 UDP port 5000
- Server  ── ALERT | seq | priority | data ──>  Clients
-         <───────── ACK | seq ──────────────
-         <───────── JOIN ──────────────────
-```
+## How it works
 
-Packet format: `TYPE|SEQ|PRIORITY|DATA`. Details: [architecture](reports/ARCHITECTURE.md) and [design](reports/DESIGN.md).
+<img src="docs/assets/flow.svg" width="100%" alt="Server with a priority queue sends ALERT packets to clients, clients answer with ACK, and unacknowledged alerts are retransmitted after 0.5 seconds">
 
-## Run
-Requires Python 3. From the repository root:
+Every packet is a plain text line, `TYPE|SEQ|PRIORITY|DATA`, on UDP port 5000. Clients announce themselves with a JOIN. The design is in [`reports/ARCHITECTURE.md`](reports/ARCHITECTURE.md) and [`reports/DESIGN.md`](reports/DESIGN.md). It uses only the Python standard library.
+
+## Results
+
+A recorded localhost run with 15 clients and 20 messages logged **300 acknowledgements and 100% delivery** ([results](performance/stress_test_results.json)). The comparison script **simulates** packet loss with random probabilities, so its with-and-without-ACK delivery rates illustrate the idea and are not measurements of real networks.
+
+## Try it
+
+You need Python 3. From the repository root, start the server in one terminal and a client in each of the others:
 
 ```bash
-python -m server.server     # terminal 1
-python -m client.client     # one per additional terminal
+python -m server.server
+python -m client.client
 ```
 
-## Testing
+The server prints a menu: send an alert to all clients, send to selected clients, queue a batch, process the queue, or list who is connected.
 
 ```bash
-python performance/test_runner.py       # functional checks
-python performance/stress_test.py       # concurrent clients on localhost
-python performance/comparison_test.py   # simulation of delivery with and without ACKs
+PYTHONPATH=. python performance/test_runner.py        # functional checks
+PYTHONPATH=. python performance/stress_test.py        # 15 concurrent clients on localhost
+PYTHONPATH=. python performance/comparison_test.py    # simulated delivery with and without ACKs
 ```
 
-A recorded localhost run with 15 clients and 20 messages logged 300 acknowledgements and 100% delivery ([results](performance/stress_test_results.json)). The comparison script **simulates** packet loss with random probabilities, so its delivery rates are illustrative and are not network measurements.
+<details>
+<summary><b>Layout</b></summary>
 
-## Layout
+<br>
 
-```
-server/        server, reliability, client manager, priority queue
-client/        client and helpers
-protocol/      packet format
-performance/   test and benchmark scripts with results
-reports/       design and implementation notes
-```
+| Folder | What is in it |
+|---|---|
+| `server/` | Server, reliability layer, client manager, priority queue |
+| `client/` | Client and helpers |
+| `protocol/` | Packet format |
+| `performance/` | Tests, stress test, benchmarks and their results |
+| `reports/` | Design and implementation notes |
 
-Academic project, PES University.
+</details>
+
+<sub>Academic project at PES University.</sub>
