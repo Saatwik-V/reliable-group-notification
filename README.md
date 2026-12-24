@@ -5,11 +5,11 @@
 <b>Team project</b> (this is a fork) &nbsp;·&nbsp; <b>My part:</b> the server reliability layer, priority queue, queue-full handling, selective messaging and the performance scripts &nbsp;·&nbsp; <a href="#try-it">Try it</a>
 </p>
 
-## Watch it in under a minute
+## Watch the walkthrough
 
-https://github.com/user-attachments/assets/ea1b10e4-bd7d-4729-ada0-6431b4d3a598
+https://github.com/user-attachments/assets/8707da68-23ce-44c7-8c62-adbd4935f907
 
-<sub>A real localhost run: one server, three clients, an alert to everyone, an alert to chosen clients, then a client that stops answering. The lines are condensed from the project's own logs.</sub>
+<sub>About 90 seconds: the problem, the approach, how it fits together, then a real localhost run with one server and three clients. The log lines are condensed from the project's own logs.</sub>
 
 ## What it does
 
