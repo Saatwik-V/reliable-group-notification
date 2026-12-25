@@ -16,7 +16,7 @@ repository (see [03](03-build-run-test.md) and [results/README.md](results/READM
   and [01](01-overview-and-architecture.md) / [04](04-design-decisions.md) exist so that you can.
 * Resume wording that is accurate: "Redesigned the reliability layer of a UDP group-alert system:
   concurrent retransmission with RFC 6298-style adaptive timeouts, duplicate suppression, CRC-checked
-  versioned packets, and a seeded network simulator; 289 automated tests, 96 % coverage, CI on Python
+  versioned packets, and a seeded network simulator; 301 automated tests, 96 % coverage, CI on Python
   3.10-3.13." (Every clause is verifiable in the repo.) Do **not** write "production ready",
   "scalable to N users" or any latency claim for real networks.
 
@@ -54,7 +54,7 @@ show the server menu with one client, kill -9 the client and show the eviction m
 
 | Fact | Value | Source |
 |---|---|---|
-| Tests | 289 passing (Python 3.10, 3.11, 3.12, 3.13) | `make test` |
+| Tests | 301 passing (Python 3.10, 3.11, 3.12, 3.13) | `make test` |
 | Coverage | 96 % (statements + branches) over server/client/protocol/netsim | `make cov` |
 | Delivery at 30 % loss each way | naive UDP 70.9 %, this protocol 99.95 % (mean of 20 seeds) | `docs/results/loss_sweep_table.txt` |
 | Latency at 20 % loss | adaptive 34 ms vs fixed 0.5 s timeout 289 ms | same |

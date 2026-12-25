@@ -70,10 +70,10 @@ python3 -m pytest -q
 ........................................................................ [ 74%]
 ........................................................................ [ 99%]
 .                                                                        [100%]
-289 passed in 33s
+301 passed in 33s
 ```
 
-Measured here: 289 tests pass on Python 3.10, 3.11, 3.12 and 3.13 (about 30-35 s each; most of
+Measured here: 301 tests pass on Python 3.10, 3.11, 3.12 and 3.13 (about 30-35 s each; most of
 that is real-socket tests that must wait for real timers).
 
 Individual pieces:

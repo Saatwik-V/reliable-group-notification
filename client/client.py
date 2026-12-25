@@ -5,13 +5,13 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-import signal
 import sys
 import threading
 from collections.abc import Mapping, Sequence
 
 from client.alert_client import AlertClient, ClientConfig
 from client.display import Colors
+from protocol.shutdown import GracefulSigterm
 
 
 def parse_server(value: str) -> tuple[str, int]:
@@ -26,10 +26,6 @@ def parse_server(value: str) -> tuple[str, int]:
     if not host or not 0 < number < 65536:
         raise argparse.ArgumentTypeError(f"expected HOST:PORT, got {value!r}")
     return host, number
-
-
-def _interrupt(signum, frame):  # SIGTERM -> same clean path as Ctrl-C
-    raise KeyboardInterrupt
 
 
 def build_parser(env: Mapping[str, str]) -> argparse.ArgumentParser:
@@ -71,20 +67,26 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     except ValueError as exc:
         print(f"configuration error: {exc}", file=sys.stderr)
         return 2
+    sigterm = GracefulSigterm()  # SIGTERM takes the same clean path as Ctrl-C
+    sigterm.install()  # before any other thread exists (see protocol/shutdown.py)
     client = AlertClient(config)
-    signal.signal(signal.SIGTERM, _interrupt)
+    # Everything after the handler is installed sits inside this one try block. If SIGTERM (or
+    # Ctrl-C) arrives at any moment, even while the "CONNECTED" line is being printed, it ends up
+    # in the except clause below instead of killing the process with a traceback.
     try:
-        client.start()
-    except ConnectionError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-    print(f"{Colors.GREEN}[CONNECTED]{Colors.RESET} client {client.client_id} "
-          f"-> {host}:{port}. Waiting for alerts (Ctrl-C to quit)...")
-    try:
+        try:
+            client.start()
+        except ConnectionError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"{Colors.GREEN}[CONNECTED]{Colors.RESET} client {client.client_id} "
+              f"-> {host}:{port}. Waiting for alerts (Ctrl-C to quit)...")
         threading.Event().wait()  # sleep forever (no busy loop); receive runs in its thread
     except KeyboardInterrupt:
+        sigterm.mark_handled()
         print("\n[CLIENT] leaving...")
     finally:
+        sigterm.mark_handled()
         client.stop()
     return 0
 

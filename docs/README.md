@@ -17,7 +17,7 @@ Quick start (details in 03):
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -e ".[dev]"
-make check      # lint + secret scan + 289 tests
+make check      # lint + secret scan + 301 tests
 make demo       # 10-second end-to-end demo
 ```
 
