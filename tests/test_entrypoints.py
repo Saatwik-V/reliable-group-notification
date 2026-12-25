@@ -150,3 +150,32 @@ def test_server_env_var_default_for_client():
 
     args = build_parser({"UDPALERTS_SERVER": "10.1.2.3:7000"}).parse_args([])
     assert args.server == ("10.1.2.3", 7000)
+
+
+@pytest.mark.parametrize("round_number", range(12))
+def test_sigterm_stops_a_busy_session_every_time(round_number):
+    """Regression: SIGTERM used to be lost about 1 run in 100 (see protocol/shutdown.py).
+
+    Stop a connected server and client right after an alert has been delivered, twelve times over.
+    Each run must exit with status 0 well inside the timeout.
+    """
+    port = str(free_port())
+    server = spawn("server.server", "--port", port)
+    client = None
+    try:
+        read_until(server, "SERVER STARTED")
+        client = spawn("client.client", "--server", f"127.0.0.1:{port}", "--no-sound")
+        read_until(client, "CONNECTED")
+        server.stdin.write("1\n2\nping\n")
+        server.stdin.flush()
+        read_until(client, "ping")
+        read_until(server, "delivered=[1]")
+    finally:
+        for proc in (client, server):
+            if proc is not None:
+                proc.send_signal(signal.SIGTERM)
+        for proc in (client, server):
+            if proc is not None:
+                assert proc.wait(timeout=10) == 0
+                proc.stdout.close()
+                proc.stderr.close()

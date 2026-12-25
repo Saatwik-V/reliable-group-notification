@@ -90,7 +90,7 @@ Step-by-step guide for macOS and Ubuntu with expected output and troubleshooting
 ## Testing
 
 ```bash
-make check      # ruff lint + secret scan + 289 tests (about 35 s)
+make check      # ruff lint + secret scan + 301 tests (about 35 s)
 make cov        # coverage: 96 % of statements and branches (fails under 85 %)
 ```
 
@@ -133,7 +133,7 @@ client/
 netsim/                     seeded network simulator + scenario runner
 benchmarks/                 loss_sweep.py, localhost_latency.py
 examples/demo.py            `make demo`
-tests/                      289 tests
+tests/                      301 tests
 docs/                       00-05 documentation, results/, assets/
 scripts/check-no-secrets.sh offline secret scan (also run in CI)
 reports/                    original course reports, kept as written

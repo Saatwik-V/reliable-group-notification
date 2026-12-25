@@ -145,6 +145,17 @@ project. Say that plainly, and make sure you can explain every module; [05-inter
 * **Files:** `docs/*`, `README.md`, `reports/README.md`, `docs/assets/flow*.svg` (labels updated: the
   packet is now binary with a CRC, and the timeout is adaptive).
 
+## 12. Shutdown race found by CI after the merge
+
+The first GitHub Actions run on `main` failed one test on Python 3.13 (`test_full_cli_session_server_menu_to_client_screen`): the server did not stop within 10 seconds after SIGTERM. It passed on the pull request run and on my machine at first, so it looked like noise. It was not: repeating the test 25 times locally failed 4 times. Two real bugs, both in how SIGTERM was handled:
+
+1. **A signal at the wrong instant killed the client.** The handler was installed, then "CONNECTED" was printed *outside* the `try`. A SIGTERM arriving during that print raised `KeyboardInterrupt` where nothing caught it (exit status -2, traceback). Fix: everything after the handler is installed now sits inside one `try`.
+2. **A signal could be lost completely, leaving the server running.** A signal sent to a process may be delivered to *any* thread. If it lands on a worker thread while the main thread waits in `input()`, Python never runs the handler. Separately, CPython throws away an exception raised by a handler that runs inside a garbage-collection callback ("Exception ignored in ..."). Fix: new module `protocol/shutdown.py`. It blocks SIGTERM in every thread, waits for it in one small thread with `sigwait`, and then interrupts the *main* thread, repeating every 0.5 s until the main thread has noticed. It is installed before any other thread starts, so the workers inherit the block.
+
+Evidence: before the fix the stress script (server + client, deliver one alert, SIGTERM both) failed about 1 run in 100; after it, 500 consecutive runs and 40 repeats of the whole entry-point test file all passed. A new regression test (`test_sigterm_stops_a_busy_session_every_time`, 12 rounds) is part of the suite, which now has 301 tests.
+
+Interview version: "A signal handler in Python only runs in the main thread, and a signal can be delivered to any thread. So I mask it everywhere and have one thread wait for it explicitly."
+
 ## Behaviour that changed on purpose (compatibility notes)
 
 | Before | After |
@@ -171,7 +182,7 @@ project. Say that plainly, and make sure you can explain every module; [05-inter
 | G8 fixed timeout, 1 retry | Fixed | adaptive RTO, back-off, 6 retries |
 | G9 import side effects, hard-coded port | Fixed | `AlertServer`, `ServerConfig` |
 | G10 mutable globals | Fixed | classes in `server/` |
-| G11 no real tests / CI | Fixed | `tests/` (289 tests), `.github/workflows/ci.yml` |
+| G11 no real tests / CI | Fixed | `tests/` (301 tests), `.github/workflows/ci.yml` |
 | G12 fake comparison | Replaced | `benchmarks/loss_sweep.py` runs the real code |
 | G13 no liveness | Fixed | heartbeats, eviction |
 | G14 O(n log n) queue, dummy seq | Fixed | `AlertQueue` |
