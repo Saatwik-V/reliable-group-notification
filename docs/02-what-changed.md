@@ -23,7 +23,7 @@ project. Say that plainly, and make sure you can explain every module; [05-inter
 | 8 | Benchmarks and results | `0b0f147`, `c521545` | Measured evidence |
 | 9 | Demo | `9cc8625` | `make demo` |
 | 10 | CI and secret-scan tests | `a6dc239` | Automatic checking on 3.10-3.13 |
-| 11 | Documentation and README | (docs commits at the end of the branch) | You can read, run and explain it |
+| 11 | Documentation and README | `5fd9ff5`, `68d9716`, `e0aa0e2` (and `b93a1c3`, a results refresh) | You can read, run and explain it |
 
 ## 1. Gap analysis - `00cc02e`
 * **Files:** `docs/00-gap-analysis.md`
@@ -141,7 +141,7 @@ project. Say that plainly, and make sure you can explain every module; [05-inter
   The workflow could not be run here (no GitHub Actions access from the sandbox); every command in
   it was run locally on all four Python versions (see [03](03-build-run-test.md)).
 
-## 11. Documentation - docs commits at the end of the branch
+## 11. Documentation - `5fd9ff5`, `68d9716`, `e0aa0e2`
 * **Files:** `docs/*`, `README.md`, `reports/README.md`, `docs/assets/flow*.svg` (labels updated: the
   packet is now binary with a CRC, and the timeout is adaptive).
 
