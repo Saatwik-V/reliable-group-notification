@@ -5,70 +5,147 @@
 
 <p align="center">
 <br>
-<b>Team project</b> (this is a fork) &nbsp;·&nbsp; <b>My part:</b> the server reliability layer, priority queue, queue-full handling, selective messaging and the performance scripts &nbsp;·&nbsp; <a href="#try-it">Try it</a>
+<b>Team project</b> (this is a fork) &nbsp;·&nbsp; <b>My part:</b> the server reliability layer, priority queue, queue-full handling, selective messaging and the performance scripts &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">Docs</a>
 </p>
+
+# UDP Alerts
+
+**Priority-aware group alerts over UDP, with acknowledgements, adaptive retransmission and duplicate suppression, written in pure Python (standard library only).**
+
+UDP never tells you whether a packet arrived. This project sends alerts (HIGH / NORMAL / LOW) from one server to many clients and makes sure they arrive, or reports honestly that they did not, even when the network drops, duplicates or reorders packets. A seeded network simulator lets the tests *prove* that, instead of hoping.
+
+## Why it matters
+
+Localhost never loses packets, so a naive UDP program looks perfect until it meets a real network. At 30 % packet loss in each direction, plain fire-and-forget UDP delivered **70.9 %** of alerts in the simulation; this protocol delivered **99.95 %** (mean of 20 random networks, [details](docs/results/README.md)). Getting from the first number to the second is the project: timers, RTT estimation, retransmission, de-duplication, liveness and a test setup that can reproduce bad networks exactly.
 
 ## Watch the walkthrough
 
 https://github.com/user-attachments/assets/8707da68-23ce-44c7-8c62-adbd4935f907
 
-<sub>About 90 seconds: the problem, the approach, how it fits together, then a real localhost run with one server and three clients. The log lines are condensed from the project's own logs.</sub>
+<sub>About 90 seconds: the problem, the approach, how it fits together, then a localhost run with one server and three clients. It was recorded on the original version of the project; the idea and the flow are unchanged, but log lines and the wire format have since been reworked (see [docs/02-what-changed.md](docs/02-what-changed.md)).</sub>
 
-## What it does
-
-A server sends alerts to a group of clients over UDP, which on its own never confirms delivery. This project adds that guarantee on top. Each alert has a sequence number, each client answers with an ACK, and anything unanswered is sent again.
+## Features
 
 <table>
   <tr>
-    <td width="33%" valign="top"><h3>Retries until heard</h3>No ACK within 0.5 s means a retransmit. After a bounded number of tries the server reports a failure.</td>
-    <td width="33%" valign="top"><h3>Urgent first</h3>HIGH, NORMAL and LOW alerts share one priority queue, and a full queue is handled instead of dropped silently.</td>
-    <td width="33%" valign="top"><h3>Send to some</h3>Alerts can go to everyone or to chosen clients. Clients show colour-coded alerts and beep on HIGH.</td>
+    <td width="33%" valign="top"><h3>Retries until heard</h3>Per-client adaptive timeout (RFC 6298 style) with exponential back-off, Karn's rule and a bounded number of retries. Failures are <i>reported</i>, never hidden.</td>
+    <td width="33%" valign="top"><h3>Shown exactly once</h3>Clients ACK every copy but display each alert once (bounded dedupe window + server session id), so a lost ACK cannot cause a double alert or an endless retry.</td>
+    <td width="33%" valign="top"><h3>Urgent first</h3>HIGH goes out immediately; NORMAL and LOW wait in a bounded O(1) priority queue (oldest dropped when full) behind a flow-control window.</td>
+  </tr>
+  <tr>
+    <td valign="top"><h3>Send to some</h3>Alerts to everyone, chosen client ids, or per-client priority filters. Unknown ids are reported.</td>
+    <td valign="top"><h3>Robust protocol</h3>Versioned binary packets with CRC32. Corrupt, truncated or unknown packets are dropped safely (fuzz-tested).</td>
+    <td valign="top"><h3>Self-healing</h3>JOIN retries, heartbeats, eviction of silent clients, automatic re-join after a server restart. Colour-coded alerts and HIGH beeps as before.</td>
   </tr>
 </table>
+
+Also: concurrent in-flight alerts, `logging`, command-line / environment configuration, graceful shutdown, no import side effects, no secrets, CI on Python 3.10-3.13.
 
 ## How it works
 
 <picture>
   <source media="(max-width: 640px)" srcset="docs/assets/flow-phone.svg">
-  <img src="docs/assets/flow.svg" width="100%" alt="Server with a priority queue sends ALERT packets to clients, clients answer with ACK, and unacknowledged alerts are retransmitted after 0.5 seconds">
+  <img src="docs/assets/flow.svg" width="100%" alt="Server with a priority queue sends ALERT packets to clients, clients answer with ACK, and unacknowledged alerts are retransmitted after an adaptive timeout">
 </picture>
 
-Every packet is a plain text line, `TYPE|SEQ|PRIORITY|DATA`, on UDP port 5000. Clients announce themselves with a JOIN. The design is in [`reports/ARCHITECTURE.md`](reports/ARCHITECTURE.md) and [`reports/DESIGN.md`](reports/DESIGN.md). It uses only the Python standard library.
+```mermaid
+flowchart LR
+  OP["Operator menu"] --> S
+  subgraph S["AlertServer"]
+    Q["priority queue<br/>HIGH / NORMAL / LOW"] --> RS["ReliableSender<br/>timers, RTO, retries"]
+    REG["client registry<br/>heartbeats"] --> RS
+  end
+  RS -- "ALERT seq=7" --> C1["Client 1"]
+  RS -- "ALERT seq=7" --> C2["Client 2"]
+  C1 -- "ACK 7" --> RS
+  C2 -. "ACK lost: server resends,<br/>client re-ACKs, shows once" .-> RS
+```
+
+A walk-through with sequence diagrams, the packet layout and every design decision is in [docs/01-overview-and-architecture.md](docs/01-overview-and-architecture.md).
+
+## Quick start
+
+Needs Python 3.10 or newer (tested on Ubuntu 24.04 with 3.10-3.13; the same commands are expected to work on macOS, which could not be tested here). No runtime dependencies.
+
+```bash
+git clone https://github.com/Saatwik-V/reliable-group-notification.git
+cd reliable-group-notification
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -e ".[dev]"      # only needed for tests, lint and the chart
+
+make demo                              # 10 s: server + 3 clients, one on a 30 %-loss link
+```
+
+By hand, in separate terminals:
+
+```bash
+python -m server.server                # prints a menu: send to all, selective, batch queue, status...
+python -m client.client                # run in 2-3 more terminals (add --no-sound to silence beeps)
+```
+
+Options: `python -m server.server --help` (host, port, timeouts, retries; also `UDPALERTS_*` environment variables, see [`.env.example`](.env.example)). The server listens on `127.0.0.1:5000` by default. There is **no authentication**: do not expose it to an untrusted network.
+
+Step-by-step guide for macOS and Ubuntu with expected output and troubleshooting: [docs/03-build-run-test.md](docs/03-build-run-test.md).
+
+## Testing
+
+```bash
+make check      # ruff lint + secret scan + 289 tests (about 35 s)
+make cov        # coverage: 96 % of statements and branches (fails under 85 %)
+```
+
+What is tested: packet round trips, every single-bit corruption rejected, 45 000 fuzz inputs; the queue's ordering and overflow; RTT maths; the sender's timers against a hand-cranked clock; **the real server and client under 0 / 10 / 30 / 50 % packet loss, duplication, reordering and delay with fixed seeds** (every delivery resolves, nothing is displayed twice, failures are reported); real UDP sockets with injected loss, server restarts and crashed clients; the two programs as subprocesses; the secret scanner itself.
 
 ## Results
 
-A recorded localhost run with 15 clients and 20 messages logged **300 acknowledgements and 100% delivery** ([results](performance/stress_test_results.json)). The comparison script **simulates** packet loss with random probabilities, so its with-and-without-ACK delivery rates illustrate the idea and are not measurements of real networks.
+Measured by `make bench` (raw CSV, chart and scripts are in [`docs/results/`](docs/results/README.md)). Simulated network: 5 clients, 40 alerts, one-way delay 5-15 ms, loss in both directions, 20 random seeds per point.
 
-## Try it
+| packet loss | plain UDP delivered | UDP Alerts delivered | mean time to display | same with the original fixed 0.5 s timeout |
+|---|---|---|---|---|
+| 0 % | 100 % | 100 % | 10 ms | 10 ms |
+| 10 % | 90.5 % | 100 % | 19 ms | 110 ms |
+| 30 % | 70.9 % | 99.95 % | 102 ms | 623 ms |
+| 50 % | 49.6 % | 99.10 % | 1.0 s | 2.1 s |
 
-You need Python 3. From the repository root, start the server in one terminal and a client in each of the others:
+![delivery rate and latency versus packet loss](docs/results/loss_sweep.png)
 
-```bash
-python -m server.server
-python -m client.client
+Caveats, stated plainly: this is a **simulation** (virtual time, independent random loss), not a measurement of a real network. At 50 % loss about 2 % of deliveries are *reported* failed although some of those alerts were in fact displayed (every ACK was lost; the "two generals" problem). On a perfect localhost the reliability layer costs about 0.15-0.4 ms per alert versus about 0.02 ms for a bare socket or TCP (wall-clock, machine dependent). The old project's recorded results are kept under `docs/results/legacy/` with a warning; one of them came from invented probabilities.
+
+## Limitations
+
+No authentication or encryption (CRC32 detects accidents, not attackers); server state is in memory; no store-and-forward for offline clients; no ordering guarantee between alerts; IPv4 only; payload up to 1024 bytes; scale tested only to 15 real clients; not tested on macOS, Windows or a real multi-host network. Details and rationale: [docs/04-design-decisions.md](docs/04-design-decisions.md).
+
+## Project structure
+
+```text
+protocol/packet_format.py   wire format: encode / strict decode / CRC32 / SACK payload
+server/
+  alert_server.py           AlertServer: sockets, threads, JOIN/ACK/heartbeat handling, queue dispatch
+  reliability.py            ReliableSender: timers, retransmission, give-up, stats (no I/O)
+  rtt.py                    RTT / RTO estimator (RFC 6298 style)
+  client_manager.py         ClientRegistry (liveness, filters, recipient resolution)
+  priority_queue.py         AlertQueue (bounded multi-level queue)
+  config.py  cli.py  server.py   configuration, operator menu, entry point
+client/
+  core.py  dedupe.py        client protocol logic: always ACK, show once (no I/O)
+  alert_client.py           sockets, JOIN retry, heartbeat, re-join
+  display.py  client.py     colours + beeps, entry point
+netsim/                     seeded network simulator + scenario runner
+benchmarks/                 loss_sweep.py, localhost_latency.py
+examples/demo.py            `make demo`
+tests/                      289 tests
+docs/                       00-05 documentation, results/, assets/
+scripts/check-no-secrets.sh offline secret scan (also run in CI)
+reports/                    original course reports, kept as written
+.github/workflows/ci.yml    ruff + secret scan + pytest on Python 3.10-3.13
 ```
 
-The server prints a menu: send an alert to all clients, send to selected clients, queue a batch, process the queue, or list who is connected.
+## Documentation
 
-```bash
-PYTHONPATH=. python performance/test_runner.py        # functional checks
-PYTHONPATH=. python performance/stress_test.py        # 15 concurrent clients on localhost
-PYTHONPATH=. python performance/comparison_test.py    # simulated delivery with and without ACKs
-```
+Start at [docs/README.md](docs/README.md): gap analysis, architecture, every change and why, build/run/test guide, design decisions, and an interview guide.
 
-<details>
-<summary><b>Layout</b></summary>
+## Credits
 
-<br>
+A Computer Networks course project at PES University by **Ritu Ravish**, **Saatwik V** and **Varshit Gude**. The original design, client, queue limits, selective messaging and performance scripts are theirs; Saatwik's part was the server reliability layer, the priority queue, queue-full handling, selective messaging and the performance scripts. The reliability redesign, simulator, tests, benchmarks, CI and documentation in this version were produced with an AI coding agent (Claude Code) under Saatwik's direction; see [docs/02-what-changed.md](docs/02-what-changed.md) for exactly what was changed.
 
-| Folder | What is in it |
-|---|---|
-| `server/` | Server, reliability layer, client manager, priority queue |
-| `client/` | Client and helpers |
-| `protocol/` | Packet format |
-| `performance/` | Tests, stress test, benchmarks and their results |
-| `reports/` | Design and implementation notes |
-
-</details>
-
-<sub>Academic project at PES University.</sub>
+No `LICENSE` file is present in the repository, so no open-source licence is granted by default.
