@@ -20,9 +20,9 @@ Localhost never loses packets, so a naive UDP program looks perfect until it mee
 
 ## Watch the walkthrough
 
-https://github.com/user-attachments/assets/8707da68-23ce-44c7-8c62-adbd4935f907
+[![UDP Alerts walkthrough: click to play](docs/assets/udp-alerts-walkthrough-poster.jpg)](docs/assets/udp-alerts-walkthrough.mp4)
 
-<sub>About 90 seconds: the problem, the approach, how it fits together, then a localhost run with one server and three clients. It was recorded on the original version of the project; the idea and the flow are unchanged, but log lines and the wire format have since been reworked (see [docs/02-what-changed.md](docs/02-what-changed.md)).</sub>
+<sub>About 90 seconds: the problem, the approach, how it fits together, a recorded `make demo` run (priority queue, selective messaging, retries on a lossy link, a crashed client) and the loss sweep. Every log line and number comes from [docs/results/](docs/results/).</sub>
 
 ## Features
 
