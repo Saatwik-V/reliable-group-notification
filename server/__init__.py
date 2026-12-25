@@ -1,8 +1,5 @@
-"""
-Server module for Reliable Group Notification System
+"""UDP Alerts server package.
 
-This module contains server-side logic including:
-- Client management
-- Message reliability and delivery
-- Priority queue processing
+Modules: ``alert_server`` (the server), ``reliability`` (ACK/retransmit engine), ``rtt`` (timeout
+estimation), ``client_manager`` (registry), ``priority_queue`` (alert queue), ``config``, ``cli``.
 """
