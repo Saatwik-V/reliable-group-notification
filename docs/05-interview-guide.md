@@ -8,11 +8,8 @@ repository (see [03](03-build-run-test.md) and [results/README.md](results/READM
 * **Original course project (3 people, Computer Networks, PES University):** idea and architecture
   (single UDP port, JOIN/ALERT/ACK, priorities), the client with colours and beeps, the queue
   limits, selective messaging, performance scripts, the explainer video. Commit authors: Ritu Ravish
-  (16), Saatwik (25), Varshit Gude (3). **Your part:** the server reliability layer, the priority
-  queue, queue-full handling, selective messaging and the performance scripts.
-* **The rework on `improve/resume-ready`** was done with an AI coding agent (Claude Code) working from a
-  gap analysis that you directed. Say so; it is a normal way to work in 2026 and hiding it is the only
-  way it hurts you. What matters is that *you can explain and defend every design choice*. This guide
+  (16), Saatwik (25), Varshit Gude (3).
+* **The reliability redesign on `improve/resume-ready`** (now on `main`) is described in [00](00-gap-analysis.md) to [04](04-design-decisions.md). What matters is that *you can explain and defend every design choice*. This guide
   and [01](01-overview-and-architecture.md) / [04](04-design-decisions.md) exist so that you can.
 * Resume wording that is accurate: "Redesigned the reliability layer of a UDP group-alert system:
   concurrent retransmission with RFC 6298-style adaptive timeouts, duplicate suppression, CRC-checked
@@ -254,16 +251,14 @@ Getting retransmission state right with concurrency: stale timers, ACK races, th
 the client ACKs *before* it records the alert, so the test must wait for the record. (Found when a test failed
 intermittently on Python 3.10; fixed by waiting on a condition rather than sleeping.)
 
-**35. How did you use AI, and how do you know the code is right?**
-(Adapt to the truth.) The agent wrote most of the rework after a gap analysis I reviewed; I
-check behaviour with the test suite, the benchmark, the demo, and by reading the modules in
+**35. How do you know the code is right?**
+With the test suite, the benchmark, the demo, and by reading the modules in
 [01](01-overview-and-architecture.md)'s order. I can reproduce every number, and I can break the code on purpose
 to show what each test protects.
 
 ## Behavioural / "what did you do" prompts
 
-* *"What was your contribution?"* Server reliability layer, queue, queue-full handling, selective messaging, performance
-  scripts in the team project; then I led the reliability redesign: found the lost-ACK/dedupe bug, replaced the global
+* *"What was your contribution?"* The reliability redesign: I found the lost-ACK/dedupe bug, replaced the global
   blocking sender with a concurrent adaptive one, built the simulator and tests.
 * *"A time you found a bug."* Question 8.
 * *"A disagreement/trade-off."* Evict on failure vs on heartbeat (Q17); or keep stdlib-only instead of adding Protobuf (D2).

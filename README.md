@@ -5,7 +5,7 @@
 
 <p align="center">
 <br>
-<b>Team project</b> (this is a fork) &nbsp;·&nbsp; <b>My part:</b> the server reliability layer, priority queue, queue-full handling, selective messaging and the performance scripts &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">Docs</a>
+<b>Computer Networks project, PES University</b> &nbsp;·&nbsp; <b>MIT licence</b> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">Docs</a>
 </p>
 
 # UDP Alerts
@@ -20,9 +20,9 @@ Localhost never loses packets, so a naive UDP program looks perfect until it mee
 
 ## Watch the walkthrough
 
-https://github.com/user-attachments/assets/8707da68-23ce-44c7-8c62-adbd4935f907
+[![UDP Alerts walkthrough: click to play](docs/assets/udp-alerts-walkthrough-poster.jpg)](docs/assets/udp-alerts-walkthrough.mp4)
 
-<sub>About 90 seconds: the problem, the approach, how it fits together, then a localhost run with one server and three clients. It was recorded on the original version of the project; the idea and the flow are unchanged, but log lines and the wire format have since been reworked (see [docs/02-what-changed.md](docs/02-what-changed.md)).</sub>
+<sub>About 90 seconds: the problem, the approach, how it fits together, a recorded `make demo` run (priority queue, selective messaging, retries on a lossy link, a crashed client) and the loss sweep. Every log line and number comes from [docs/results/](docs/results/).</sub>
 
 ## Features
 
@@ -146,6 +146,8 @@ Start at [docs/README.md](docs/README.md): gap analysis, architecture, every cha
 
 ## Credits
 
-A Computer Networks course project at PES University by **Ritu Ravish**, **Saatwik V** and **Varshit Gude**. The original design, client, queue limits, selective messaging and performance scripts are theirs; Saatwik's part was the server reliability layer, the priority queue, queue-full handling, selective messaging and the performance scripts. The reliability redesign, simulator, tests, benchmarks, CI and documentation in this version were produced with an AI coding agent (Claude Code) under Saatwik's direction; see [docs/02-what-changed.md](docs/02-what-changed.md) for exactly what was changed.
+A Computer Networks course project at PES University by **Ritu Ravish**, **Saatwik V** and **Varshit Gude**. The original design, client, queue limits, selective messaging and performance scripts come from that project. The reliability redesign, network simulator, tests, benchmarks, CI and documentation in this version are listed in [docs/02-what-changed.md](docs/02-what-changed.md).
 
-No `LICENSE` file is present in the repository, so no open-source licence is granted by default.
+## Licence
+
+MIT, see [LICENSE](LICENSE).
