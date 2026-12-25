@@ -75,3 +75,20 @@ def test_non_adaptive_mode_keeps_fixed_rto():
 def test_invalid_bounds_rejected(args):
     with pytest.raises(ValueError):
         RttEstimator(*args)
+
+
+def test_backed_off_does_not_mutate_and_is_capped():
+    est = RttEstimator(initial_rto=0.5, min_rto=0.05, max_rto=3.0)
+    assert est.backed_off(0.5) == 1.0
+    assert est.backed_off(2.9) == 3.0
+    assert est.rto == 0.5
+
+
+def test_escalate_only_raises_and_is_idempotent():
+    est = RttEstimator(initial_rto=0.5, min_rto=0.05, max_rto=8.0)
+    est.escalate(1.0)
+    est.escalate(1.0)
+    est.escalate(0.2)
+    assert est.rto == 1.0
+    est.sample(0.01)  # a good measurement ends the escalation
+    assert est.rto < 1.0

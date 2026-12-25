@@ -62,5 +62,18 @@ class RttEstimator:
         self.rto = self._clamp(self.rto * 2)
         return self.rto
 
+    def backed_off(self, rto: float) -> float:
+        """The value ``rto`` doubled (and capped). Does not change the estimator."""
+        return self._clamp(rto * 2)
+
+    def escalate(self, rto: float) -> None:
+        """Remember that ``rto`` seconds was too short for this peer (a timeout fired).
+
+        RFC 6298 section 5.7: the backed-off timer is kept until a fresh measurement arrives.
+        We take the max rather than doubling again, so ten alerts that time out together push
+        the estimate up once, not ten times.
+        """
+        self.rto = self._clamp(max(self.rto, rto))
+
     def _clamp(self, value: float) -> float:
         return max(self.min_rto, min(self.max_rto, value))
