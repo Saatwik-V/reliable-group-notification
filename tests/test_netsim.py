@@ -218,3 +218,19 @@ def test_rng_streams_do_not_leak_between_links():
 
     assert fates(False) == fates(True)
     assert random.Random("4|x").random() == random.Random("4|x").random()
+
+
+def test_lossy_udp_socket_per_destination_links():
+    good, tx = _udp_pair()
+    bad, _unused = _udp_pair()
+    lossy = LossyUdpSocket(tx, NetworkConditions(), seed=3)
+    lossy.set_link(bad.getsockname(), NetworkConditions(loss=1.0), label="bad-client")
+    for _ in range(20):
+        lossy.sendto(b"x", good.getsockname())
+        lossy.sendto(b"x", bad.getsockname())
+    assert len(_collect(good, 20, wait=0.3)) == 20
+    assert _collect(bad, 1, wait=0.1) == []
+    assert lossy.lost == 20
+    lossy.close()
+    good.close()
+    bad.close()

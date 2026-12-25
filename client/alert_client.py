@@ -112,6 +112,19 @@ class AlertClient:
             self._sock.close()
             self._sock = None
 
+    def abort(self) -> None:
+        """Stop abruptly WITHOUT telling the server (simulates a crash or a pulled cable).
+
+        The server finds out only because heartbeats stop. Used by tests and the demo.
+        """
+        self._stop.set()
+        for thread in self._threads:
+            thread.join(timeout=2.0)
+        self._threads.clear()
+        if self._sock is not None and self._owns_socket:
+            self._sock.close()
+            self._sock = None
+
     def __enter__(self) -> AlertClient:
         return self.start()
 

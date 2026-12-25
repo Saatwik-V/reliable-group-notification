@@ -52,6 +52,8 @@ def test_end_to_end_alert_priority_and_selective_delivery():
             only_two = server.send_alert("two only", "NORMAL", client_ids=[2])
             assert everyone.wait(3) and only_two.wait(3)
             assert everyone.delivered_ids == [1, 2, 3] and only_two.delivered_ids == [2]
+            # The client ACKs first and records the alert a moment later, so wait for that.
+            assert wait_until(lambda: len(clients[1].alerts) == 2)
             assert [a.text for a in clients[0].alerts] == ["all hands"]
             assert [a.text for a in clients[1].alerts] == ["all hands", "two only"]
             assert clients[0].alerts[0].priority is Priority.HIGH
@@ -77,6 +79,7 @@ def test_alerts_survive_30_percent_loss_in_both_directions_exactly_once():
         handles = [server.send_alert(f"alert {i}", "NORMAL") for i in range(15)]
         assert all(h.wait(20) for h in handles)
         assert all(h.failed_ids == [] for h in handles)
+        assert wait_until(lambda: all(len(c.alerts) == 15 for c in clients))
         for c in clients:
             texts = [a.text for a in c.alerts]
             assert sorted(texts) == sorted(f"alert {i}" for i in range(15))  # all, no repeats
@@ -120,12 +123,9 @@ def test_crashed_client_is_evicted_by_heartbeat_timeout():
     with AlertServer(ServerConfig(port=0, reliability=FAST, client_timeout=0.5)) as server:
         client = AlertClient(client_config(server)).start()
         assert wait_until(lambda: len(server.registry) == 1)
-        client._stop.set()  # "crash": no LEAVE, no more heartbeats
-        for t in client._threads:
-            t.join()
+        client.abort()  # "crash": no LEAVE, no more heartbeats
         assert wait_until(lambda: len(server.registry) == 0, timeout=3)
         assert server.stats.clients_evicted == 1
-        client._sock.close()
 
 
 def test_healthy_client_with_heartbeats_is_not_evicted():
@@ -159,6 +159,7 @@ def test_client_rejoins_after_server_restart_and_sees_alert_with_reused_seq():
             assert joined, "client did not re-join"
             h2 = second.send_alert("after restart")
             assert h2.seq == 1 and h2.wait(3) and h2.delivered_ids
+            assert wait_until(lambda: len(client.alerts) == 2)
             assert [a.text for a in client.alerts] == ["before restart", "after restart"]
         finally:
             second.stop()

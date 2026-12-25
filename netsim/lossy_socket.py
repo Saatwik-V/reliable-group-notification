@@ -29,8 +29,11 @@ class LossyUdpSocket:
     ) -> None:
         self._sock = sock
         self.conditions = conditions
+        self._seed = seed
         self._rng = random.Random(f"{seed}|{name}")
         self._rng_lock = threading.Lock()
+        # Per-destination overrides: addr -> (conditions, own seeded RNG)
+        self._links: dict[tuple, tuple[NetworkConditions, random.Random]] = {}
         self.sent = 0
         self.lost = 0
         self.duplicated = 0
@@ -40,9 +43,18 @@ class LossyUdpSocket:
         self._closed = False
         self._thread: threading.Thread | None = None
 
+    def set_link(self, addr, conditions: NetworkConditions, label: str = "") -> None:
+        """Use different conditions for datagrams sent to ``addr`` (e.g. one bad client).
+
+        ``label`` seeds that link's RNG, so pass a stable name (not the port, which changes
+        between runs) if you want repeatable results.
+        """
+        self._links[addr] = (conditions, random.Random(f"{self._seed}|{label or addr}"))
+
     def sendto(self, data: bytes, addr) -> int:
         with self._rng_lock:
-            delays = self.conditions.plan(self._rng)
+            conditions, rng = self._links.get(addr, (self.conditions, self._rng))
+            delays = conditions.plan(rng)
         self.sent += 1
         if not delays:
             self.lost += 1

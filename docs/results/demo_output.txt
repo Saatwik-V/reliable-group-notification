@@ -1,0 +1,61 @@
+UDP Alerts demo  server on 127.0.0.1:51467
+3 clients joined (ids [1, 2, 3]); client 3's link drops 30% of its packets.
+
+== 1. HIGH alert to everyone ==
+    client-2 shows: 🔴 [HIGH PRIORITY] Fire drill: leave the building (SEQ=1)
+    client-1 shows: 🔴 [HIGH PRIORITY] Fire drill: leave the building (SEQ=1)
+    client-3 (lossy) shows: 🔴 [HIGH PRIORITY] Fire drill: leave the building (SEQ=1)
+  -> alert #1 [HIGH] delivered=[1, 2, 3] failed=[] pending=[]
+
+== 2. Priority queue: queued LOW/NORMAL go out most urgent first ==
+  queued 4 alerts (depth 4), now sending a HIGH one too...
+    client-1 shows: 🔴 [HIGH PRIORITY] Gas leak in lab block (SEQ=2)
+    client-2 shows: 🔴 [HIGH PRIORITY] Gas leak in lab block (SEQ=2)
+    client-1 shows: 🟡 [NORMAL] Room 204 moved to 305 (SEQ=3)
+    client-2 shows: 🟡 [NORMAL] Room 204 moved to 305 (SEQ=3)
+    client-1 shows: 🟡 [NORMAL] Exam timetable published (SEQ=4)
+    client-2 shows: 🟡 [NORMAL] Exam timetable published (SEQ=4)
+    client-2 shows: 🔵 [LOW] Lunch menu updated (SEQ=5)
+    client-2 shows: 🔵 [LOW] Parking survey (SEQ=6)
+    client-1 shows: 🔵 [LOW] Lunch menu updated (SEQ=5)
+    client-1 shows: 🔵 [LOW] Parking survey (SEQ=6)
+    client-3 (lossy) shows: 🟡 [NORMAL] Room 204 moved to 305 (SEQ=3)
+    client-3 (lossy) shows: 🔴 [HIGH PRIORITY] Gas leak in lab block (SEQ=2)
+    client-3 (lossy) shows: 🟡 [NORMAL] Exam timetable published (SEQ=4)
+    client-3 (lossy) shows: 🔵 [LOW] Parking survey (SEQ=6)
+    client-3 (lossy) shows: 🔵 [LOW] Lunch menu updated (SEQ=5)
+  queue drained in priority order: NORMAL, NORMAL, LOW, LOW
+
+== 3. Selective messaging: only client 2 ==
+  -> alert #7 [NORMAL] delivered=[2] failed=[] pending=[]
+
+== 4. Retries on a lossy link (client 3) ==
+    client-2 shows: 🟡 [NORMAL] Your lab slot is now 4pm (SEQ=7)
+    client-2 shows: 🟡 [NORMAL] Bulletin #1 (SEQ=8)
+    client-2 shows: 🟡 [NORMAL] Bulletin #2 (SEQ=9)
+    client-2 shows: 🟡 [NORMAL] Bulletin #3 (SEQ=10)
+    client-2 shows: 🟡 [NORMAL] Bulletin #4 (SEQ=11)
+    client-2 shows: 🟡 [NORMAL] Bulletin #5 (SEQ=12)
+    client-1 shows: 🟡 [NORMAL] Bulletin #1 (SEQ=8)
+    client-1 shows: 🟡 [NORMAL] Bulletin #2 (SEQ=9)
+    client-1 shows: 🟡 [NORMAL] Bulletin #3 (SEQ=10)
+    client-1 shows: 🟡 [NORMAL] Bulletin #4 (SEQ=11)
+    client-1 shows: 🟡 [NORMAL] Bulletin #5 (SEQ=12)
+    client-3 (lossy) shows: 🟡 [NORMAL] Bulletin #4 (SEQ=11)
+    client-3 (lossy) shows: 🟡 [NORMAL] Bulletin #1 (SEQ=8)
+    client-3 (lossy) shows: 🟡 [NORMAL] Bulletin #3 (SEQ=10)
+    client-3 (lossy) shows: 🟡 [NORMAL] Bulletin #2 (SEQ=9)
+    client-3 (lossy) shows: 🟡 [NORMAL] Bulletin #5 (SEQ=12)
+  5 alerts x 3 clients = 15 deliveries: 15 acknowledged, 1 retransmissions needed, 0 failed
+  client 3 displayed 5 of 5 bulletins; shown more than once: 0 (duplicate copies it received and ignored: 1)
+
+== 5. A client crashes ==
+    client-1 shows: 🟡 [NORMAL] Is anyone there? (SEQ=13)
+    client-3 (lossy) shows: 🟡 [NORMAL] Is anyone there? (SEQ=13)
+  [log] udpalerts.reliability: alert #13 to client 2 FAILED: no ACK after 9 sends
+  -> alert #13 [NORMAL] delivered=[1, 3] failed=[2] pending=[]
+  [log] udpalerts.server: client 2 silent for more than 3.5s: evicting
+  clients still registered: [1, 3] (evicted: 1)
+
+== Summary ==
+  alerts sent 13, first transmissions 37, retransmissions 14, ACKs 34, delivered 36, failed 1
