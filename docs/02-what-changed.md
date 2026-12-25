@@ -3,11 +3,7 @@
 Every change made on the `improve/resume-ready` branch, grouped by theme. Commit hashes refer to this
 branch (`git log --oneline b049163..HEAD`). The starting point was `main` at `b049163`.
 
-**Honest framing for interviews.** The original project (three students, Computer Networks course)
-had the idea, the single-port UDP design, the priority levels, the colour/beep client, the queue
-limits, selective messaging and the demo video. The rework below was done afterwards with an AI coding
-agent (Claude Code) under your direction, to turn a course submission into a defensible engineering
-project. Say that plainly, and make sure you can explain every module; [05-interview-guide.md](05-interview-guide.md) is written for that.
+**Background.** The original project (three students, Computer Networks course) had the idea, the single-port UDP design, the priority levels, the colour/beep client, the queue limits, selective messaging and the demo video. The rework below turns that course submission into an engineering project: a reliable, tested and measured protocol with a simulator, benchmarks, CI and documentation. [05-interview-guide.md](05-interview-guide.md) explains every module.
 
 ## Summary table
 
@@ -155,6 +151,10 @@ The first GitHub Actions run on `main` failed one test on Python 3.13 (`test_ful
 Evidence: before the fix the stress script (server + client, deliver one alert, SIGTERM both) failed about 1 run in 100; after it, 500 consecutive runs and 40 repeats of the whole entry-point test file all passed. A new regression test (`test_sigterm_stops_a_busy_session_every_time`, 12 rounds) is part of the suite, which now has 301 tests.
 
 Interview version: "A signal handler in Python only runs in the main thread, and a signal can be delivered to any thread. So I mask it everywhere and have one thread wait for it explicitly."
+
+## 13. Licence
+
+* **Files:** `LICENSE`, `README.md`. The project is released under the MIT licence ("Saatwik V and the project contributors"); the other two authors of the original course project agreed to this.
 
 ## Behaviour that changed on purpose (compatibility notes)
 

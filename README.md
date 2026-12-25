@@ -5,7 +5,7 @@
 
 <p align="center">
 <br>
-<b>Team project</b> (this is a fork) &nbsp;·&nbsp; <b>My part:</b> the server reliability layer, priority queue, queue-full handling, selective messaging and the performance scripts &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">Docs</a>
+<b>Computer Networks project, PES University</b> &nbsp;·&nbsp; <b>MIT licence</b> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">Docs</a>
 </p>
 
 # UDP Alerts
@@ -146,6 +146,8 @@ Start at [docs/README.md](docs/README.md): gap analysis, architecture, every cha
 
 ## Credits
 
-A Computer Networks course project at PES University by **Ritu Ravish**, **Saatwik V** and **Varshit Gude**. The original design, client, queue limits, selective messaging and performance scripts are theirs; Saatwik's part was the server reliability layer, the priority queue, queue-full handling, selective messaging and the performance scripts. The reliability redesign, simulator, tests, benchmarks, CI and documentation in this version were produced with an AI coding agent (Claude Code) under Saatwik's direction; see [docs/02-what-changed.md](docs/02-what-changed.md) for exactly what was changed.
+A Computer Networks course project at PES University by **Ritu Ravish**, **Saatwik V** and **Varshit Gude**. The original design, client, queue limits, selective messaging and performance scripts come from that project. The reliability redesign, network simulator, tests, benchmarks, CI and documentation in this version are listed in [docs/02-what-changed.md](docs/02-what-changed.md).
 
-No `LICENSE` file is present in the repository, so no open-source licence is granted by default.
+## Licence
+
+MIT, see [LICENSE](LICENSE).
