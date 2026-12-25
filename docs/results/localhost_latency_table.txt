@@ -1,6 +1,6 @@
 variant       median ms   mean ms   p95 ms   max ms
-udp-naive         0.022     0.042    0.047    2.140
-udp-alerts        0.153     0.205    0.260    4.346
-tcp               0.020     0.042    0.042    4.123
-stress: {'clients': 15, 'alerts': 20, 'all_finished': True, 'deliveries_ok': 300, 'deliveries_expected': 300, 'acks_received': 300, 'retransmissions': 0, 'elapsed_s': 0.0394}
-saved /home/claude/audit/reliable-group-notification/docs/results/localhost_latency.json
+udp-naive         0.027     0.033    0.053    0.658
+udp-alerts        0.433     0.793    2.554    5.120
+tcp               0.024     0.098    0.043    7.253
+stress: {'clients': 15, 'alerts': 20, 'all_finished': True, 'deliveries_ok': 300, 'deliveries_expected': 300, 'acks_received': 300, 'retransmissions': 0, 'elapsed_s': 0.0338}
+saved localhost_latency.json

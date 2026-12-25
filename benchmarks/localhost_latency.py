@@ -198,7 +198,7 @@ def main(argv=None) -> int:
         print(f"{name:12} {r['median_ms']:10.3f} {r['mean_ms']:9.3f} {r['p95_ms']:8.3f} "
               f"{r['max_ms']:8.3f}")
     print("stress:", results["stress"])
-    print(f"saved {path}")
+    print(f"saved {path.name}")
     return 0
 
 
