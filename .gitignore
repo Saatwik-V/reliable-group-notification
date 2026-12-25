@@ -128,7 +128,14 @@ celerybeat.pid
 *.sage.py
 
 # Environments
+# Secrets: never commit. Only .env.example (fake placeholders) is tracked.
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+id_rsa*
 .venv
 env/
 venv/
@@ -179,5 +186,13 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
-reports/
 .DS_Store
+
+# Local run output (benchmarks write real results to docs/results/, which IS tracked)
+.coverage
+coverage.xml
+htmlcov/
+*.tmp
+.vscode/
+.idea/
+*.swp
