@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "improve/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: python -m ruff check .
+      - name: Secret scan
+        run: ./scripts/check-no-secrets.sh
+      - name: Tests with coverage (fails under 85 %)
+        run: python -m pytest -q --cov --cov-report=term-missing
