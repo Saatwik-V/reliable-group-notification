@@ -34,11 +34,15 @@ patterns=(
   'xox[baprs]-[A-Za-z0-9-]{10,}'
   'sk-[A-Za-z0-9]{32,}'
   'AIza[0-9A-Za-z_-]{35}'
-  "(password|passwd|secret|api[_-]?key|auth[_-]?token|access[_-]?token)[\"']?[[:space:]]*[:=][[:space:]]*[\"'][^\"'[:space:]]{8,}[\"']"
+  # generic "name = 'long literal'" assignment; matched case-insensitively (see grep -i below)
+  "i:(password|passwd|secret|api[_-]?key|auth[_-]?token|access[_-]?token)[\"']?[[:space:]]*[:=][[:space:]]*[\"'][^\"'[:space:]]{8,}[\"']"
 )
 for pat in "${patterns[@]}"; do
+  flags="-I -n -E -H"
+  if [ "${pat#i:}" != "$pat" ]; then flags="$flags -i"; pat="${pat#i:}"; fi
   hits=$(printf '%s\n' "$files" | while IFS= read -r f; do
-           [ -f "$f" ] && grep -I -n -E -H -- "$pat" "$f" 2>/dev/null
+           # shellcheck disable=SC2086
+           [ -f "$f" ] && grep $flags -- "$pat" "$f" 2>/dev/null
          done | grep -v -i -E 'change-me|changeme|example|placeholder|your[-_ ]' || true)
   if [ -n "$hits" ]; then
     echo "FAIL: possible secret matching /$pat/:"; echo "$hits" | sed 's/^/  /'; fail=1
