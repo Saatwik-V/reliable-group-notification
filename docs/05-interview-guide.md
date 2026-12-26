@@ -26,7 +26,7 @@ repository (see [03](03-build-run-test.md) and [results/README.md](results/READM
 > clients. Because localhost never loses packets, I wrote a seeded network simulator that drops,
 > duplicates, reorders and delays packets, and tested the real server and client code against it:
 > with 30 % packet loss in each direction, 99.95 % of alerts are still displayed versus 71 % for plain
-> UDP. It's pure Python standard library with about 290 tests."
+> UDP. It's pure Python standard library with 301 tests."
 
 ## The 5-minute version (talk track)
 
