@@ -22,7 +22,10 @@ Localhost never loses packets, so a naive UDP program looks perfect until it mee
 
 **[Open the live demo](https://udp-alerts-demo.vercel.app)**: drag the packet loss and watch the same alerts cross the same bad network twice, once as plain UDP and once with this protocol's acknowledgements and retries. It is built so you can check that it is not just an animation:
 
-- **Open any packet.** Every datagram of the run is listed; click one to see its real bytes, decoded by [`protocol/packet_format.py`](protocol/packet_format.py), with the CRC-32 recomputed in JavaScript. Flip a bit and the real decoder rejects it.
+<a href="https://udp-alerts-demo.vercel.app"><img src="docs/assets/web-demo.jpg" width="100%" alt="The demo's first screen: at 30% loss plain UDP shows 20 of 32 alerts and UDP Alerts shows 32 of 32"></a>
+
+- **Follow one alert.** Scroll through one real alert's datagrams: lost, timed out, resent, acknowledged.
+- **Open any packet.** Every datagram of the run is drawn and listed; click one to see its real bytes, decoded by [`protocol/packet_format.py`](protocol/packet_format.py), with the CRC-32 recomputed in JavaScript. Flip a bit and the real decoder rejects it.
 - **Change the protocol's own settings** (`ReliabilityConfig`: first timeout, retries, adaptive timeout) and add duplicated packets, or **break it**: turn off duplicate suppression and alerts are shown twice.
 - **Read and run the code.** A Python prompt in the page is connected to the loaded modules; one button prints the retransmission source that is running.
 - **Compare file hashes.** The page lists the 24 Python files it loaded with SHA-256 hashes computed in your browser; they match the repository at the commit shown.
@@ -31,7 +34,7 @@ The code in [`protocol/`](protocol/), [`server/`](server/), [`client/`](client/)
 
 https://github.com/user-attachments/assets/6d254e5d-55b3-43e9-97c5-34d8d35ec75b
 
-<sub>About 80 seconds, a screen recording of the demo: the race at 30 % loss, then 50 %, a crashed client (the server reports what it could not deliver), a packet opened and a bit flipped, duplicated packets, the source printed from inside the page, and the loss sweep.</sub>
+<sub>About 80 seconds, a screen recording of the previous design of the demo (the features are the same, the layout has changed): the race at 30 % loss, then 50 %, a crashed client (the server reports what it could not deliver), a packet opened and a bit flipped, duplicated packets, the source printed from inside the page, and the loss sweep.</sub>
 
 ## Watch the walkthrough
 
