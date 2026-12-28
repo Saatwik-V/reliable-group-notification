@@ -11,84 +11,80 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#race-controls">Skip to the demo controls</a>
 <header class="bar">
   <a class="mark" href="#race" aria-label="UDP Alerts, top of page"><i></i><i></i>UDP Alerts</a>
   <p class="byline">A Computer Networks project by V Saatwik</p>
   <a class="out" href="https://github.com/Saatwik-V/reliable-group-notification">Source on GitHub</a>
 </header>
 
-<section class="hero" id="race" aria-labelledby="h1">
-  <div class="hero-copy">
-    <h1 id="h1">Packets get lost. Alerts shouldn't.</h1>
-    <p class="lede">The same eight alerts cross the same bad network twice. Once sent and forgotten, once with acknowledgements and retries. Drag the loss up and watch which one keeps its promise.</p>
-    <section class="controls" aria-label="Network settings">
-    <label class="loss">
-      <span class="lbl">Packets lost on the link <output id="lossOut">30%</output></span>
-      <input id="loss" type="range" min="0" max="60" step="5" value="30">
-    </label>
-    <label>
-      <span class="lbl">Clients</span>
-      <select id="clients"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
-    </label>
-    <label class="check">
-      <input id="crash" type="checkbox"> <span>Crash the last client</span>
-    </label>
-    <button id="roll" type="button">New random network</button>
-  </section>
-    <details class="knobs" id="knobs">
-    <summary>Change the protocol's own settings, or break it on purpose</summary>
-    <div class="knobgrid">
-      <label><span class="lbl">First timeout, before it has measured the link <output id="rtoOut">0.5 s</output></span>
-        <input id="rto" type="range" min="0.1" max="2" step="0.1" value="0.5"></label>
-      <label><span class="lbl">Resends before it gives up <output id="retriesOut">6</output></span>
-        <input id="retries" type="range" min="0" max="10" step="1" value="6"></label>
-      <label><span class="lbl">Extra copies the network invents <output id="dupOut">0%</output></span>
-        <input id="dup" type="range" min="0" max="40" step="5" value="0"></label>
-      <label class="check"><input id="adaptive" type="checkbox" checked> <span>Measure the round trip and adapt the timeout</span></label>
-      <label class="check"><input id="dedupeOff" type="checkbox"> <span><b>Break it:</b> turn off duplicate suppression</span></label>
-      <button id="knobReset" type="button">Reset settings</button>
-    </div>
-    <pre class="codeline" id="cfgLine" aria-live="polite"></pre>
-    <p class="note" id="breakNote" hidden>With the box ticked the page replaces <code>DedupeWindow.add</code> by <code>lambda self, seq: True</code> for this run only and restores it after. Every resend, and every copy the network invents, is now shown again: look for the red ×2 badges, and the "shown twice" counter.</p>
-  </details>
+<section class="hero live" id="race" aria-labelledby="h1">
+  <h1 id="h1">Packets get lost. <span>Alerts shouldn't.</span></h1>
+
+  <div class="lossctl" id="race-controls">
+    <label for="loss">Packets lost on the link</label>
+    <input id="loss" type="range" min="0" max="60" step="5" value="30">
+    <output id="lossOut" for="loss">30%</output>
   </div>
-  <div class="hero-stage">
-    <section class="stages" aria-label="The same alerts over the same network">
+  <div class="morectl">
+    <label>Clients <select id="clients"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+    <label class="check"><input id="crash" type="checkbox"> Crash the last client</label>
+    <button id="roll" type="button">New random network</button>
+  </div>
+
+  <div class="stages" role="group" aria-label="The same alerts over the same simulated network">
     <article class="stage" id="stageNaive">
       <h2>Plain UDP <small>send once, hope</small></h2>
-      <canvas id="cNaive" role="img" aria-label="Animation of alerts sent once over a lossy link"></canvas>
-      <div class="score"><span class="big" id="nNaive">0 / 0</span><span class="what">alerts shown</span></div>
+      <div class="score"><span class="big" id="nNaive" role="img" aria-label="not run yet">–</span><span class="what">alerts shown</span></div>
+      <canvas id="cNaive" role="img" aria-label="Alerts sent once over a lossy link"></canvas>
       <p class="facts" id="fNaive"></p>
     </article>
     <article class="stage" id="stageReliable">
       <h2>UDP Alerts <small>acknowledge, retry, report</small></h2>
-      <canvas id="cReliable" role="img" aria-label="Animation of alerts acknowledged and retried over the same lossy link"></canvas>
-      <div class="score"><span class="big" id="nReliable">0 / 0</span><span class="what">alerts shown</span></div>
+      <div class="score"><span class="big" id="nReliable" role="img" aria-label="not run yet">–</span><span class="what">alerts shown</span></div>
+      <canvas id="cReliable" role="img" aria-label="The same alerts acknowledged and retried"></canvas>
       <p class="facts" id="fReliable"></p>
     </article>
-  </section>
-    <section class="transport" aria-label="Playback">
-    <button id="play" type="button" aria-label="Pause">Pause</button>
+  </div>
+
+  <div class="transport" role="group" aria-label="Playback">
+    <button id="play" type="button">Play</button>
     <button id="restart" type="button">Replay</button>
     <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time">
     <span id="clock" class="mono">0.0 s</span>
-    <label class="speed"><span class="lbl">Speed</span>
-      <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    <label class="speed">Speed
+      <select id="speed" aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
     </label>
-  </section>
   </div>
-  <div class="hero-foot">
-    <p id="verdict" class="verdict" aria-live="polite"></p>
-    <p class="legend">
+
+  <div class="outcome">
+    <p id="verdict" class="verdict" aria-live="polite">The same eight alerts cross the same bad network twice: sent once, then with acknowledgements and retries.</p>
+    <p id="loading" class="loading" role="status">Starting Python in your browser…</p>
+  </div>
+
+  <p class="legend">
     <span><i class="dot alert"></i>alert</span>
-    <span><i class="dot retry"></i>alert sent again</span>
+    <span><i class="dot retry"></i>sent again, or lost</span>
     <span><i class="dot ack"></i>acknowledgement</span>
-    <span><i class="dot lost"></i>lost on the way</span>
-    <span><i class="chip on"></i>shown once</span>
-    <span><i class="chip off"></i>never shown</span>
-    <span><i class="chip fail"></i>server gave up and reported it</span>
+    <span class="real">Real protocol code in your browser. The network is simulated.</span>
   </p>
-  </div>
+
+  <details class="knobs" id="knobs">
+    <summary>Change the protocol's own settings</summary>
+    <div class="knobgrid">
+      <label><span>First timeout, before it has measured the link <output id="rtoOut">0.5 s</output></span>
+        <input id="rto" type="range" min="0.1" max="2" step="0.1" value="0.5"></label>
+      <label><span>Resends before it gives up <output id="retriesOut">6</output></span>
+        <input id="retries" type="range" min="0" max="10" step="1" value="6"></label>
+      <label><span>Extra copies the network invents <output id="dupOut">0%</output></span>
+        <input id="dup" type="range" min="0" max="40" step="5" value="0"></label>
+      <label class="check"><input id="adaptive" type="checkbox" checked> Measure the round trip and adapt the timeout</label>
+      <label class="check"><input id="dedupeOff" type="checkbox"> <span><b>Break it:</b> turn off duplicate suppression</span></label>
+      <button id="knobReset" type="button">Reset settings</button>
+    </div>
+    <pre class="codeline" id="cfgLine"></pre>
+    <p class="note" id="breakNote" hidden>The page replaces <code>DedupeWindow.add</code> with <code>lambda self, seq: True</code> for this run only. Every resend and invented copy is now shown again.</p>
+  </details>
 </section>
 
 <main>
@@ -180,15 +176,6 @@
 </nav>
 
 
-<div id="loading" class="loading" role="status">Starting Python in your browser (about 10 MB, once)…</div>
 <script src="app.js" type="module"></script>
-<script>
-(() => {
-  const links = [...document.querySelectorAll(".pill a")];
-  const map = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
-  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { links.forEach((l) => l.classList.remove("on")); map.get(e.target.id)?.classList.add("on"); } }, { rootMargin: "-45% 0px -50% 0px" });
-  for (const id of map.keys()) { const el = document.getElementById(id); if (el) io.observe(el); }
-})();
-</script>
 </body>
 </html>
