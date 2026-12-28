@@ -32,9 +32,9 @@ Localhost never loses packets, so a naive UDP program looks perfect until it mee
 
 The code in [`protocol/`](protocol/), [`server/`](server/), [`client/`](client/) and [`netsim/`](netsim/) runs unchanged in the page through Python compiled to WebAssembly, and a CI job checks that it gives byte-for-byte the same results as CPython. The network is the project's simulator, not a real one; the section below on real packet loss is the real-socket test. Page source: [`web/`](web/).
 
-https://github.com/user-attachments/assets/6d254e5d-55b3-43e9-97c5-34d8d35ec75b
+https://github.com/user-attachments/assets/b30bd5ea-995f-46fd-9419-dac6a9da8924
 
-<sub>About 80 seconds, a screen recording of the previous design of the demo (the features are the same, the layout has changed): the race at 30 % loss, then 50 %, a crashed client (the server reports what it could not deliver), a packet opened and a bit flipped, duplicated packets, the source printed from inside the page, and the loss sweep.</sub>
+<sub>About 57 seconds, no sound, a screen recording of the demo as it is now: the race at 30 % loss, then 50 %, one alert followed through its retries, a crashed client (the server reports what it could not deliver), a packet opened and a bit flipped, the loss sweep, the file hashes and the Python prompt.</sub>
 
 ## Watch the walkthrough
 
@@ -109,7 +109,7 @@ Step-by-step guide for macOS and Ubuntu with expected output and troubleshooting
 
 ```bash
 make check      # ruff lint + secret scan + 301 tests (about 35 s)
-make cov        # coverage: 96 % of statements and branches (fails under 85 %)
+make cov        # coverage: about 96 % of statements and branches (95.6 % in CI; fails under 85 %)
 ```
 
 What is tested: packet round trips, every single-bit corruption rejected, 45 000 fuzz inputs; the queue's ordering and overflow; RTT maths; the sender's timers against a hand-cranked clock; **the real server and client under 0 / 10 / 30 / 50 % packet loss, duplication, reordering and delay with fixed seeds** (every delivery resolves, nothing is displayed twice, failures are reported); real UDP sockets with injected loss, server restarts and crashed clients; the two programs as subprocesses; the secret scanner itself.
