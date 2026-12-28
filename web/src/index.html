@@ -79,11 +79,9 @@
       <label><span>Extra copies the network invents <output id="dupOut">0%</output></span>
         <input id="dup" type="range" min="0" max="40" step="5" value="0"></label>
       <label class="check"><input id="adaptive" type="checkbox" checked> Measure the round trip and adapt the timeout</label>
-      <label class="check"><input id="dedupeOff" type="checkbox"> <span><b>Break it:</b> turn off duplicate suppression</span></label>
       <button id="knobReset" type="button">Reset settings</button>
     </div>
     <pre class="codeline" id="cfgLine"></pre>
-    <p class="note" id="breakNote" hidden>The page replaces <code>DedupeWindow.add</code> with <code>lambda self, seq: True</code> for this run only. Every resend and invented copy is now shown again.</p>
   </details>
 </section>
 
@@ -117,16 +115,20 @@
 </section>
 
 <main>
-  <section class="wire" id="wire">
-    <h2>What actually crossed the wire</h2>
-    <p>Every datagram of the run above, in order, as the project's own code produced it. Click a row to open the bytes.</p>
+  <section class="wire" id="wire" aria-labelledby="wireH">
+    <h2 id="wireH">Open any datagram</h2>
+    <p>Every line below is one datagram from the run at the top, placed at the time it was sent. Point at one to find it in the list, click to read its bytes.</p>
     <div class="wirebar">
-      <label class="lbl">Show <select id="wireMode"><option value="reliable" selected>UDP Alerts run</option><option value="naive">plain UDP run</option></select></label>
-      <label class="check"><input id="wireFollow" type="checkbox" checked> <span>follow playback</span></label>
+      <label>Show <select id="wireMode"><option value="reliable" selected>the UDP Alerts run</option><option value="naive">the plain UDP run</option></select></label>
+      <label class="check"><input id="dedupeOff" type="checkbox"> <span><b>Break it:</b> turn off duplicate suppression</span></label>
+      <label class="check"><input id="wireFollow" type="checkbox" checked> Follow playback</label>
     </div>
+    <p class="note" id="breakNote" hidden>The page replaces <code>DedupeWindow.add</code> with <code>lambda self, seq: True</code> for this run only, so every resend that arrives is shown again, in the panels at the top too.</p>
+    <p class="mapcount mono" id="mapCount" aria-live="polite">Waiting for the first run…</p>
+    <div class="mapbox live"><canvas id="map" aria-hidden="true"></canvas></div>
     <div class="wirebox">
-      <ol id="wireList" class="mono" aria-label="Datagrams"></ol>
-      <div id="inspector" class="inspector" aria-live="polite"><p class="hint">Pick a datagram to decode it.</p></div>
+      <ol id="wireList" class="mono" role="listbox" aria-label="Datagrams, arrow keys to move, Enter to open"></ol>
+      <div id="inspector" class="inspector" aria-live="polite"></div>
     </div>
   </section>
 

@@ -201,5 +201,5 @@ window.__demo = { state: () => ({ T: state.T, end: state.end, playing: state.pla
 changed();
 call("run_code", "")
   .catch(() => {})
-  .then(() => Promise.all([import("./story.js"), import("./evidence.js")]))
+  .then(() => Promise.all([import("./story.js"), import("./wire.js"), import("./evidence.js")]))
   .catch((err) => console.error(err));

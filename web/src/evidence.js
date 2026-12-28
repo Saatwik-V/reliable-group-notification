@@ -1,5 +1,5 @@
 // The sections below the first screen. Loaded after the first result, so they never delay the race.
-import { $, call, onResult, onTime, state } from "./app.js";
+import { $, call } from "./app.js";
 
 // ---- the sweep ---------------------------------------------------------------------------------
 const LOSSES = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6];
@@ -46,98 +46,7 @@ $("sweepBtn").onclick = async () => {
 drawChart([]);
 
 
-// ---- the wire log and the packet inspector --------------------------------------------------------
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
-  return t;
-})();
-function crc32(bytes) { let c = 0xffffffff; for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
-const hexBytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
 const toHex = (arr) => Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
-const num = (arr) => arr.reduce((a, b) => a * 256 + b, 0);
-const SOURCE = "https://github.com/Saatwik-V/reliable-group-notification/blob/main/";
-
-let wireRows = [];
-let wireCount = -1;
-function describe(p) {
-  const who = "C" + (p.client + 1);
-  const arrow = p.dir === "down" ? `server → ${who}` : `${who} → server`;
-  let what = p.kind === "alert" ? `ALERT #${p.seq}` : `ACK #${p.seq}`;
-  if (p.retry) what += ` · resend ${p.send_no - 1} after ${p.since_prev.toFixed(3)} s`;
-  return { arrow, what };
-}
-function renderWire() {
-  const list = $("wireList");
-  const data = state.result[$("wireMode").value];
-  list.innerHTML = "";
-  wireRows = data.packets.map((p) => {
-    const { arrow, what } = describe(p);
-    const li = document.createElement("li");
-    li.tabIndex = 0;
-    li.className = p.lost ? "lost" : p.retry ? "retry" : p.kind;
-    li.innerHTML = `<span class="tm">${p.t.toFixed(3)}s</span><span class="ar">${arrow}</span><span class="wt">${what}</span><span class="st">${p.lost ? "lost" : "arrived"}</span>`;
-    li.onclick = () => openPacket(p, li);
-    li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPacket(p, li); } };
-    list.appendChild(li);
-    return { li, t: p.t };
-  });
-  wireCount = -1;
-  $("inspector").innerHTML = '<p class="hint">Pick a datagram to decode it.</p>';
-}
-function updateWire(t) {
-  if (!wireRows.length) return;
-  let n = 0;
-  for (const r of wireRows) { const on = r.t <= t; r.li.classList.toggle("future", !on); if (on) n++; }
-  if (n !== wireCount) {
-    wireCount = n;
-    if ($("wireFollow").checked && state.playing && n > 0) {
-      // scroll the list itself, never the page
-      const list = $("wireList"), li = wireRows[n - 1].li;
-      list.scrollTop = Math.max(0, li.offsetTop - list.clientHeight + li.offsetHeight + 4);
-    }
-  }
-}
-$("wireMode").onchange = () => state.result && renderWire();
-
-function segments(bytes) {
-  const n = bytes.length;
-  return [
-    ["magic", 0, 2], ["ver", 2, 3], ["type", 3, 4], ["prio", 4, 5], ["session", 5, 9], ["seq", 9, 13], ["length", 13, 15],
-    ["payload", 15, n - 4], ["crc32", n - 4, n],
-  ].filter(([, a, b]) => b > a);
-}
-function openPacket(p, li) {
-  for (const r of wireRows) r.li.classList.remove("sel");
-  li.classList.add("sel");
-  const bytes = hexBytes(p.hex);
-  const body = bytes.slice(0, bytes.length - 4);
-  const crcWire = num(Array.from(bytes.slice(bytes.length - 4)));
-  const crcMine = crc32(body);
-  const segs = segments(bytes);
-  const hexHtml = segs.map(([name, a, b]) => `<span class="seg s-${name}" title="${name}">${toHex(bytes.slice(a, b)).match(/../g).join(" ")}</span>`).join(" ");
-  const field = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
-  $("inspector").innerHTML = `
-    <h3>${p.kind === "alert" ? "ALERT" : "ACK"} #${p.seq}, ${p.dir === "down" ? "server to C" : "C"}${p.client + 1}${p.dir === "down" ? "" : " to server"}</h3>
-    <p class="bytes mono">${hexHtml}</p>
-    <table class="fields mono">
-      ${field("magic", "“UA”")}${field("type", `${p.type}`)}${field("priority", p.priority)}${field("session", p.session)}${field("sequence", p.seq)}
-      ${p.kind === "alert" ? field("payload", JSON.stringify(p.text)) : ""}
-      ${field("size", bytes.length + " bytes, sent at " + p.t.toFixed(3) + " s")}
-      ${field("fate", p.lost ? "dropped by the network" : "arrives at " + p.arrive.map((a) => a.toFixed(3)).join(" s and ") + " s")}
-      ${p.retry ? field("why again", `no ACK ${p.since_prev.toFixed(3)} s after the previous send, so this is send ${p.send_no} (the timer comes from server/reliability.py)`) : ""}
-      ${field("CRC-32", `<b>${crcWire === crcMine ? "matches" : "MISMATCH"}</b>: in the packet 0x${crcWire.toString(16).padStart(8, "0")}, recomputed here in JavaScript 0x${crcMine.toString(16).padStart(8, "0")}`)}
-    </table>
-    <p class="links"><a href="${SOURCE}protocol/packet_format.py">packet layout: protocol/packet_format.py</a></p>
-    <button id="flipBit" type="button">Flip one bit and ask the real decoder</button>
-    <pre id="flipOut" class="mono" aria-live="polite"></pre>`;
-  $("flipBit").onclick = async () => {
-    const code = `from protocol.packet_format import decode\nwire = bytearray.fromhex("${p.hex}")\nprint("before:", decode(bytes(wire)))\nwire[12] ^= 1   # one bit of the sequence number\ntry:\n    print("after: ", decode(bytes(wire)))\nexcept Exception as e:\n    print("after:  rejected,", type(e).__name__ + ":", e)`;
-    $("flipOut").textContent = "…";
-    const r = await call("run_code", code);
-    $("flipOut").textContent = (r.out + r.error).trim();
-  };
-}
 
 // ---- what is loaded: files, sizes, hashes ---------------------------------------------------------
 async function fingerprint() {
@@ -191,5 +100,3 @@ $("runCode").onclick = async () => {
   }
 };
 
-onResult(renderWire);
-onTime(updateWire);
