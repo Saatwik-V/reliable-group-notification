@@ -3,20 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UDP Alerts: watch packets get lost, and alerts still arrive</title>
+<title>UDP Alerts: packets get lost, alerts still arrive</title>
 <meta name="description" content="The real UDP Alerts protocol code (Python), running in your browser over a simulated lossy network. Drag the packet loss and compare plain UDP with acknowledgements and retries.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23070a12%27/%3E%3Ccircle cx=%2710%27 cy=%2716%27 r=%274%27 fill=%27%23deb780%27/%3E%3Ccircle cx=%2722%27 cy=%2716%27 r=%274%27 fill=%27%236fc3c9%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231626d8%27/%3E%3Ccircle cx=%2710%27 cy=%2716%27 r=%274%27 fill=%27%23ffd84a%27/%3E%3Ccircle cx=%2722%27 cy=%2716%27 r=%274%27 fill=%27%23ffffff%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1626d8">
+<link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <p class="crumb"><a href="https://github.com/Saatwik-V/reliable-group-notification">UDP Alerts</a> · a Computer Networks project by V Saatwik</p>
-  <h1>UDP never says whether a packet arrived.</h1>
-  <p class="lede">Send the same eight alerts across the same bad network twice. Once sent and forgotten, once with acknowledgements and retries. Drag the loss up.</p>
+<header class="bar">
+  <a class="mark" href="#race" aria-label="UDP Alerts, top of page"><i></i><i></i>UDP Alerts</a>
+  <p class="byline">A Computer Networks project by V Saatwik</p>
+  <a class="out" href="https://github.com/Saatwik-V/reliable-group-notification">Source on GitHub</a>
 </header>
 
-<main>
-  <section class="controls" aria-label="Network settings">
+<section class="hero" id="race" aria-labelledby="h1">
+  <div class="hero-copy">
+    <h1 id="h1">Packets get lost. Alerts shouldn't.</h1>
+    <p class="lede">The same eight alerts cross the same bad network twice. Once sent and forgotten, once with acknowledgements and retries. Drag the loss up and watch which one keeps its promise.</p>
+    <section class="controls" aria-label="Network settings">
     <label class="loss">
       <span class="lbl">Packets lost on the link <output id="lossOut">30%</output></span>
       <input id="loss" type="range" min="0" max="60" step="5" value="30">
@@ -30,8 +35,7 @@
     </label>
     <button id="roll" type="button">New random network</button>
   </section>
-
-  <details class="knobs" id="knobs">
+    <details class="knobs" id="knobs">
     <summary>Change the protocol's own settings, or break it on purpose</summary>
     <div class="knobgrid">
       <label><span class="lbl">First timeout, before it has measured the link <output id="rtoOut">0.5 s</output></span>
@@ -47,8 +51,9 @@
     <pre class="codeline" id="cfgLine" aria-live="polite"></pre>
     <p class="note" id="breakNote" hidden>With the box ticked the page replaces <code>DedupeWindow.add</code> by <code>lambda self, seq: True</code> for this run only and restores it after. Every resend, and every copy the network invents, is now shown again: look for the red ×2 badges, and the "shown twice" counter.</p>
   </details>
-
-  <section class="stages" aria-label="The same alerts over the same network">
+  </div>
+  <div class="hero-stage">
+    <section class="stages" aria-label="The same alerts over the same network">
     <article class="stage" id="stageNaive">
       <h2>Plain UDP <small>send once, hope</small></h2>
       <canvas id="cNaive" role="img" aria-label="Animation of alerts sent once over a lossy link"></canvas>
@@ -62,8 +67,7 @@
       <p class="facts" id="fReliable"></p>
     </article>
   </section>
-
-  <section class="transport" aria-label="Playback">
+    <section class="transport" aria-label="Playback">
     <button id="play" type="button" aria-label="Pause">Pause</button>
     <button id="restart" type="button">Replay</button>
     <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time">
@@ -72,10 +76,10 @@
       <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
     </label>
   </section>
-
-  <p id="verdict" class="verdict" aria-live="polite"></p>
-
-  <p class="legend">
+  </div>
+  <div class="hero-foot">
+    <p id="verdict" class="verdict" aria-live="polite"></p>
+    <p class="legend">
     <span><i class="dot alert"></i>alert</span>
     <span><i class="dot retry"></i>alert sent again</span>
     <span><i class="dot ack"></i>acknowledgement</span>
@@ -84,7 +88,10 @@
     <span><i class="chip off"></i>never shown</span>
     <span><i class="chip fail"></i>server gave up and reported it</span>
   </p>
+  </div>
+</section>
 
+<main>
   <section class="wire" id="wire">
     <h2>What actually crossed the wire</h2>
     <p>Every datagram of the run above, in order, as the project's own code produced it. Click a row to open the bytes.</p>
@@ -98,7 +105,7 @@
     </div>
   </section>
 
-  <section class="sweep">
+  <section class="sweep" id="sweep">
     <h2>Not one lucky roll: five random networks at every loss rate</h2>
     <p>The same simulator, 5 clients and 30 alerts per run, averaged over five seeds per point. The line is computed here, in your browser, when you press the button.</p>
     <div class="sweepbar">
@@ -149,7 +156,7 @@
     <p class="note">One CI run on one machine's loopback interface, not a multi-host network. Open the run's "Real packet loss" job and read the annotations to see the raw lines.</p>
   </section>
 
-  <section class="how">
+  <section class="how" id="how">
     <h2>What you are looking at</h2>
     <ul>
       <li><b>It is the real code.</b> The retransmission timers, ACK handling and duplicate suppression running here are
@@ -161,9 +168,27 @@
     </ul>
     <p class="links"><a href="https://github.com/Saatwik-V/reliable-group-notification">Source and docs on GitHub</a></p>
   </section>
+
 </main>
+
+<nav class="pill" aria-label="On this page">
+  <a href="#race" class="on">The race</a>
+  <a href="#wire">Wire</a>
+  <a href="#sweep">Sweep</a>
+  <a href="#proof">Proof</a>
+  <a href="#how">How</a>
+</nav>
+
 
 <div id="loading" class="loading" role="status">Starting Python in your browser (about 10 MB, once)…</div>
 <script src="app.js" type="module"></script>
+<script>
+(() => {
+  const links = [...document.querySelectorAll(".pill a")];
+  const map = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { links.forEach((l) => l.classList.remove("on")); map.get(e.target.id)?.classList.add("on"); } }, { rootMargin: "-45% 0px -50% 0px" });
+  for (const id of map.keys()) { const el = document.getElementById(id); if (el) io.observe(el); }
+})();
+</script>
 </body>
 </html>
