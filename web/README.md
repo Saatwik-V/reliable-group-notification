@@ -2,7 +2,7 @@
 
 A page that runs this repository's real protocol code in the browser and lets you drag the packet loss.
 
-- `src/` is the page (HTML, CSS, canvas animation) and a Web Worker that runs Python.
+- `src/` is the page, with no framework and no dependency besides Pyodide. `app.js` holds the state and controls, `race.js` draws the two panels, and `story.js` (one alert, the crashed client), `wire.js` (datagrams and bytes) and `proof.js` (loss rates, evidence) load after the first result. `worker.js` runs Python. Design notes: [`../docs/UI-REDESIGN.md`](../docs/UI-REDESIGN.md).
 - `src/demo_runner.py` is a thin driver around `netsim.scenario.run_scenario`. It logs each datagram so the page can animate it.
 - `scripts/build.mjs` copies `protocol/`, `server/`, `client/` and `netsim/` from the repository root into `dist/py/` **unchanged**, and the Pyodide runtime (from the `pyodide` npm package, no CDN) into `dist/pyodide/`.
 - `tests/pyodide-matches-cpython.mjs` runs seven scenarios (including changed settings and duplicate suppression turned off) in Pyodide and in CPython and requires byte-identical JSON.

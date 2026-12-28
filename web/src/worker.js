@@ -3,15 +3,24 @@
 importScripts(new URL("./pyodide/pyodide.js", self.location.href).href);
 
 let runner = null;
+const progress = (text) => postMessage({ type: "progress", text });
 
 async function start() {
   const base = new URL("./", self.location.href).href;
+  progress("Downloading Python, about 10 MB, once…");
   const py = await loadPyodide({ indexURL: base + "pyodide/" });
   const files = await (await fetch(base + "py/manifest.json")).json();
-  for (const name of files) {
+  // Fetched in parallel: one request after another costs a round trip per file.
+  let done = 0;
+  const sources = await Promise.all(files.map(async (name) => {
+    const source = await (await fetch(base + "py/" + name)).text();
+    progress(`Loading the project's Python files: ${++done} of ${files.length}`);
+    return source;
+  }));
+  for (const [i, name] of files.entries()) {
     const dir = name.includes("/") ? "/app/" + name.slice(0, name.lastIndexOf("/")) : "/app";
     py.FS.mkdirTree(dir);
-    py.FS.writeFile("/app/" + name, await (await fetch(base + "py/" + name)).text());
+    py.FS.writeFile("/app/" + name, sources[i]);
   }
   py.runPython("import sys; sys.path.insert(0, '/app')");
   runner = py.pyimport("demo_runner");
