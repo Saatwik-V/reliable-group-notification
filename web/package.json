@@ -1,0 +1,14 @@
+{
+  "name": "udp-alerts-web-demo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "UDP Alerts in the browser: the project's real Python, run with Pyodide over its simulated network",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node tests/pyodide-matches-cpython.mjs"
+  },
+  "dependencies": {
+    "pyodide": "0.27.7"
+  }
+}

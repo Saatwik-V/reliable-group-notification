@@ -196,3 +196,7 @@ htmlcov/
 .vscode/
 .idea/
 *.swp
+
+# browser demo
+web/node_modules/
+web/dist/
