@@ -23,13 +23,13 @@ cleanup
 
 for pct in 10 30 50; do
   sudo tc qdisc add dev lo root netem loss "${pct}%"
-  for run in 1 2 3; do
-    line=$(python -m benchmarks.real_loss --loss "0.${pct}" 2>/dev/null | tail -1)
-    echo "RESULT ${line}"
-    echo "::notice title=real loss ${pct}% run ${run}::${line}"
-  done
-  dropped=$(sudo tc -s qdisc show dev lo | tr '\n' ' ' | sed -n 's/.*dropped \([0-9]*\).*/\1/p')
-  sent=$(sudo tc -s qdisc show dev lo | tr '\n' ' ' | sed -n 's/.*Sent [0-9]* bytes \([0-9]*\) pkt.*/\1/p')
-  echo "::notice title=kernel counters ${pct}%::tc reports ${dropped:-?} dropped of ${sent:-?} packets sent on lo"
+  line=$(python -m benchmarks.real_loss --loss "0.${pct}" --runs 5 2>/dev/null | tail -1)
+  echo "RESULT ${line}"
+  echo "::notice title=real loss ${pct}%::${line}"
+  flat=$(sudo tc -s qdisc show dev lo | tr '\n' ' ')
+  dropped=$(sed -n 's/.*dropped \([0-9]*\).*/\1/p' <<<"$flat")
+  passed=$(sed -n 's/.*Sent [0-9]* bytes \([0-9]*\) pkt.*/\1/p' <<<"$flat")
+  total=$(( ${dropped:-0} + ${passed:-0} ))
+  echo "::notice title=kernel counters ${pct}%::tc dropped ${dropped:-?} of ${total} packets on lo"
   cleanup
 done

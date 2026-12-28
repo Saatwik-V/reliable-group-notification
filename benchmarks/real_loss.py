@@ -107,11 +107,19 @@ def main() -> None:
     parser.add_argument("--loss", type=float, required=True, help="label only (0.3 = 30%%)")
     parser.add_argument("--clients", type=int, default=4)
     parser.add_argument("--alerts", type=int, default=30)
+    parser.add_argument("--runs", type=int, default=1, help="independent repeats, summed")
     args = parser.parse_args()
+    plain_runs = [plain_udp(args.clients, args.alerts) for _ in range(args.runs)]
+    reliable_runs = [reliable(args.clients, args.alerts) for _ in range(args.runs)]
     row = {
         "loss": args.loss,
-        "plain": plain_udp(args.clients, args.alerts),
-        "reliable": reliable(args.clients, args.alerts),
+        "runs": args.runs,
+        "expected": sum(r["expected"] for r in plain_runs),
+        "plain_shown": sum(r["shown"] for r in plain_runs),
+        "reliable_shown": sum(r["shown"] for r in reliable_runs),
+        "reliable_retransmissions": sum(r["retransmissions"] for r in reliable_runs),
+        "reliable_duplicate_shows": sum(r["duplicate_shows"] for r in reliable_runs),
+        "reliable_seconds_max": max(r["seconds"] for r in reliable_runs),
     }
     print(json.dumps(row))
 
