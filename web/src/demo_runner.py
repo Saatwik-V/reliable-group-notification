@@ -13,13 +13,16 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
 import statistics
 
 import netsim.scenario as scenario
+from client.core import ClientCore
+from client.dedupe import DedupeWindow
 from netsim.conditions import NetworkConditions
 from netsim.virtual import SimulatedNetwork
-from protocol.packet_format import PacketType, try_decode
-from server.reliability import DeliveryState
+from protocol.packet_format import HEADER_SIZE, PacketType, try_decode
+from server.reliability import DeliveryState, ReliabilityConfig
 
 # The sender logs every give-up as a warning; the page shows them itself.
 logging.getLogger("udpalerts").setLevel(logging.CRITICAL)
@@ -43,12 +46,20 @@ class TracingNetwork(SimulatedNetwork):
     """The project's SimulatedNetwork, plus a log of what happened to every datagram."""
 
     current: TracingNetwork | None = None
+    receiving = None  # address of the node whose handler is running right now
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._counter = _Counter()
         self.wire: list[tuple] = []
         TracingNetwork.current = self
+
+    def register(self, addr, handler) -> None:
+        def wrapped(src, data, _handler=handler, _addr=addr):
+            TracingNetwork.receiving = _addr
+            _handler(src, data)
+
+        super().register(addr, wrapped)
 
     def send(self, src, dst, data) -> None:
         before, lost_before = self._counter.last, self.stats.lost
@@ -62,45 +73,80 @@ def _client_index(addr) -> int:
     return addr[1] - 6000
 
 
+def _reliability(p: dict) -> ReliabilityConfig:
+    return ReliabilityConfig(
+        initial_rto=p.get("initial_rto", 0.5),
+        max_retries=p.get("max_retries", 6),
+        adaptive_rto=p.get("adaptive_rto", True),
+    )
+
+
 def _run(mode: str, p: dict) -> dict:
+    """One scenario. The project's code is only observed, never edited, with one disclosed
+    exception: ``dedupe_off`` swaps ``DedupeWindow.add`` for a function that always says "new"."""
     scenario.SimulatedNetwork = TracingNetwork
     conditions = NetworkConditions(
-        loss=p["loss"], delay_min=p["delay_min"], delay_max=p["delay_max"]
+        loss=p["loss"],
+        duplicate=p.get("duplicate", 0.0),
+        delay_min=p["delay_min"],
+        delay_max=p["delay_max"],
     )
     dead = [p["clients"] - 1] if p.get("crash") else []
-    result = scenario.run_scenario(
-        n_clients=p["clients"],
-        n_alerts=p["alerts"],
-        conditions=conditions,
-        seed=p["seed"],
-        mode=mode,
-        spacing=p["spacing"],
-        dead_clients=dead,
-    )
+
+    shows: list[
+        tuple
+    ] = []  # (virtual time, client index, seq): every time a client displays an alert
+    real_on_packet, real_add = ClientCore.on_packet, DedupeWindow.add
+    real_randbits = secrets.randbits
+
+    def observed_on_packet(self, packet):
+        reaction = real_on_packet(self, packet)
+        if reaction.alert is not None:
+            net = TracingNetwork.current
+            shows.append((net.now, _client_index(TracingNetwork.receiving), reaction.alert.seq))
+        return reaction
+
+    ClientCore.on_packet = observed_on_packet
+    # The server picks a random session id; fix it per seed so a run is exactly repeatable.
+    secrets.randbits = lambda bits: (0xA1E27000 + p["seed"]) & ((1 << bits) - 1)
+    if p.get("dedupe_off"):
+        DedupeWindow.add = lambda self, seq: True
+    try:
+        result = scenario.run_scenario(
+            n_clients=p["clients"],
+            n_alerts=p["alerts"],
+            conditions=conditions,
+            seed=p["seed"],
+            mode=mode,
+            reliability=_reliability(p),
+            spacing=p["spacing"],
+            dead_clients=dead,
+        )
+    finally:
+        ClientCore.on_packet, DedupeWindow.add = real_on_packet, real_add
+        secrets.randbits = real_randbits
     net = TracingNetwork.current
     id_to_index = {c.id: _client_index(c.addr) for c in result.server.registry.snapshot()}
 
-    packets, seen = [], set()
+    packets, sends = [], {}
     for t, src, dst, data, lost, arrivals in net.wire:
         packet = try_decode(data)
         if packet is None:
             continue
         to_client = dst[1] >= 6000
         client = _client_index(dst if to_client else src)
-        kind = (
-            "alert"
-            if packet.type is PacketType.ALERT
-            else "ack"
-            if packet.type is PacketType.ACK
-            else None
-        )
-        if kind is None:
+        if packet.type is PacketType.ALERT:
+            kind = "alert"
+        elif packet.type is PacketType.ACK:
+            kind = "ack"
+        else:
             continue
-        retry = False
+        retry, since = False, None
         if kind == "alert":
             key = (client, packet.seq)
-            retry = key in seen
-            seen.add(key)
+            retry = key in sends
+            since = round(t - sends[key][-1], 4) if retry else None
+            sends.setdefault(key, []).append(t)
         packets.append(
             {
                 "t": round(t, 4),
@@ -109,15 +155,26 @@ def _run(mode: str, p: dict) -> dict:
                 "kind": kind,
                 "seq": packet.seq,
                 "retry": retry,
+                "send_no": len(sends[(client, packet.seq)]) if kind == "alert" else None,
+                "since_prev": since,
                 "lost": lost,
                 "arrive": [round(a, 4) for a in arrivals],
+                # what the project's own decoder read out of the real bytes
+                "hex": data.hex(),
+                "header_bytes": HEADER_SIZE,
+                "type": packet.type.name,
+                "priority": packet.priority.name,
+                "session": packet.session,
+                "text": packet.text if kind == "alert" else "",
+                "crc_ok": True,
             }
         )
 
-    shown = [
-        {"t": round(t, 4), "client": id_to_index[cid], "seq": seq}
-        for (cid, seq), t in sorted(result.shown_at.items(), key=lambda kv: kv[1])
-    ]
+    first_seen, shown = {}, []
+    for t, client, seq in shows:
+        repeat = (client, seq) in first_seen
+        first_seen.setdefault((client, seq), t)
+        shown.append({"t": round(t, 4), "client": client, "seq": seq, "repeat": repeat})
     gave_up = []
     for h in result.handles:
         for cid, d in h.deliveries.items():
@@ -125,7 +182,7 @@ def _run(mode: str, p: dict) -> dict:
                 gave_up.append(
                     {"t": round(d.finished_at or 0.0, 4), "client": id_to_index[cid], "seq": h.seq}
                 )
-    lat = result.display_latencies
+    lat = [t - result.sent_at[seq] for (_, seq), t in first_seen.items()]
     return {
         "mode": mode,
         "packets": packets,
@@ -134,10 +191,14 @@ def _run(mode: str, p: dict) -> dict:
         "sent_at": {str(k): round(v, 4) for k, v in result.sent_at.items()},
         "stats": {
             "expected": result.expected_deliveries,
-            "displayed": result.displayed_deliveries,
-            "rate": result.delivery_rate,
+            "displayed": len(first_seen),
+            "repeat_shows": len(shows) - len(first_seen),
+            "rate": len(first_seen) / result.expected_deliveries
+            if result.expected_deliveries
+            else 1.0,
             "datagrams": result.net.sent,
             "lost": result.net.lost,
+            "duplicated": result.net.duplicated,
             "retransmissions": result.sender.retransmissions if mode == "reliable" else 0,
             "duplicates_ignored": result.duplicates_ignored,
             "reported_failed": len(gave_up),
@@ -178,3 +239,19 @@ def sweep(params_json: str) -> str:
             row[mode + "_latency"] = statistics.fmean(lats) if lats else None
         rows.append(row)
     return json.dumps(rows)
+
+
+def run_code(code: str) -> str:
+    """The page's Python console: run what the visitor typed against the loaded project code."""
+    import contextlib
+    import io
+    import traceback
+
+    out = io.StringIO()
+    error = ""
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        try:
+            exec(compile(code, "<console>", "exec"), {"__name__": "__console__"})  # noqa: S102
+        except BaseException:  # noqa: BLE001 - show the visitor whatever went wrong
+            error = traceback.format_exc(limit=-3)
+    return json.dumps({"out": out.getvalue()[-6000:], "error": error})

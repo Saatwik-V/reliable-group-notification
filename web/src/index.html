@@ -31,6 +31,23 @@
     <button id="roll" type="button">New random network</button>
   </section>
 
+  <details class="knobs" id="knobs">
+    <summary>Change the protocol's own settings, or break it on purpose</summary>
+    <div class="knobgrid">
+      <label><span class="lbl">First timeout, before it has measured the link <output id="rtoOut">0.5 s</output></span>
+        <input id="rto" type="range" min="0.1" max="2" step="0.1" value="0.5"></label>
+      <label><span class="lbl">Resends before it gives up <output id="retriesOut">6</output></span>
+        <input id="retries" type="range" min="0" max="10" step="1" value="6"></label>
+      <label><span class="lbl">Extra copies the network invents <output id="dupOut">0%</output></span>
+        <input id="dup" type="range" min="0" max="40" step="5" value="0"></label>
+      <label class="check"><input id="adaptive" type="checkbox" checked> <span>Measure the round trip and adapt the timeout</span></label>
+      <label class="check"><input id="dedupeOff" type="checkbox"> <span><b>Break it:</b> turn off duplicate suppression</span></label>
+      <button id="knobReset" type="button">Reset settings</button>
+    </div>
+    <pre class="codeline" id="cfgLine" aria-live="polite"></pre>
+    <p class="note" id="breakNote" hidden>With the box ticked the page replaces <code>DedupeWindow.add</code> by <code>lambda self, seq: True</code> for this run only and restores it after. Every resend, and every copy the network invents, is now shown again: look for the red ×2 badges, and the "shown twice" counter.</p>
+  </details>
+
   <section class="stages" aria-label="The same alerts over the same network">
     <article class="stage" id="stageNaive">
       <h2>Plain UDP <small>send once, hope</small></h2>
@@ -68,6 +85,19 @@
     <span><i class="chip fail"></i>server gave up and reported it</span>
   </p>
 
+  <section class="wire" id="wire">
+    <h2>What actually crossed the wire</h2>
+    <p>Every datagram of the run above, in order, as the project's own code produced it. Click a row to open the bytes.</p>
+    <div class="wirebar">
+      <label class="lbl">Show <select id="wireMode"><option value="reliable" selected>UDP Alerts run</option><option value="naive">plain UDP run</option></select></label>
+      <label class="check"><input id="wireFollow" type="checkbox" checked> <span>follow playback</span></label>
+    </div>
+    <div class="wirebox">
+      <ol id="wireList" class="mono" aria-label="Datagrams"></ol>
+      <div id="inspector" class="inspector" aria-live="polite"><p class="hint">Pick a datagram to decode it.</p></div>
+    </div>
+  </section>
+
   <section class="sweep">
     <h2>Not one lucky roll: five random networks at every loss rate</h2>
     <p>The same simulator, 5 clients and 30 alerts per run, averaged over five seeds per point. The line is computed here, in your browser, when you press the button.</p>
@@ -80,6 +110,43 @@
       <thead><tr><th>loss</th><th>plain UDP shown</th><th>UDP Alerts shown</th><th>UDP Alerts mean time to show</th></tr></thead>
       <tbody></tbody>
     </table>
+  </section>
+
+  <section class="proof" id="proof">
+    <h2>Check that it is the real code</h2>
+    <h3>1. The files this page is running</h3>
+    <p id="fpHead">Reading the files Python loaded…</p>
+    <table id="fpTable" class="mono">
+      <thead><tr><th>file</th><th>lines</th><th>SHA-256 (computed in your browser)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="note">To compare: clone the repository, check out that commit, and run <code>sha256sum server/reliability.py</code>. The hashes match because the page serves those files byte for byte. Only <code>demo_runner.py</code> is written for this page; it records the datagrams and does not change the protocol.</p>
+
+    <h3>2. Read and run it yourself</h3>
+    <p>This is a Python prompt inside the page, connected to the same modules. Try an example, then edit it.</p>
+    <div class="presets">
+      <button type="button" data-preset="source">Show the retransmit code that is running</button>
+      <button type="button" data-preset="decode">Decode a packet by hand</button>
+      <button type="button" data-preset="scenario">Run my own scenario</button>
+    </div>
+    <textarea id="code" class="mono" spellcheck="false" rows="9" aria-label="Python code"></textarea>
+    <div class="runbar"><button id="runCode" type="button">Run</button><span id="runStatus" class="mono"></span></div>
+    <pre id="codeOut" class="mono" aria-live="polite"></pre>
+
+    <h3>3. Not just a simulation</h3>
+    <p>The same two programs, over real UDP sockets, with the Linux kernel dropping packets (<code>tc netem</code>), measured on a GitHub Actions runner. 4 clients, 30 alerts, 5 repeats per row, 600 alerts per row.</p>
+    <table class="mono real">
+      <thead><tr><th>kernel loss rule</th><th>plain UDP shown</th><th>UDP Alerts shown</th></tr></thead>
+      <tbody>
+        <tr><td>10%</td><td>531 / 600 (88.5%)</td><td>600 / 600</td></tr>
+        <tr><td>30%</td><td>418 / 600 (69.7%)</td><td>600 / 600</td></tr>
+        <tr><td>50%</td><td>272 / 600 (45.3%)</td><td>596 / 600 (99.3%)</td></tr>
+      </tbody>
+    </table>
+    <p class="links"><a href="https://github.com/Saatwik-V/reliable-group-notification/actions/runs/52326037004">The CI run with these numbers</a> ·
+      <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/tools/real-loss-ci.sh">the script that sets the loss</a> ·
+      <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/benchmarks/real_loss.py">the benchmark</a></p>
+    <p class="note">One CI run on one machine's loopback interface, not a multi-host network. Open the run's "Real packet loss" job and read the annotations to see the raw lines.</p>
   </section>
 
   <section class="how">

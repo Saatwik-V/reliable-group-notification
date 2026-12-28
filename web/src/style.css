@@ -106,3 +106,60 @@ canvas { display: block; width: 100%; height: auto; }
 .loading[hidden] { display: none; }
 .loading.error { border-color: var(--coral); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* settings, wire log, inspector, proof */
+.knobs { margin: 0 0 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .2rem 1.1rem; }
+.knobs summary { cursor: pointer; padding: .8rem 0; color: var(--teal); }
+.knobgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 1.6rem; align-items: end; padding-bottom: .6rem; }
+.knobgrid label { display: flex; flex-direction: column; gap: .35rem; font-size: .92rem; }
+.knobgrid .check { flex-direction: row; align-items: center; gap: .5rem; }
+.codeline { margin: .4rem 0 1rem; padding: .7rem .9rem; background: #08111d; border: 1px solid var(--line); border-radius: 8px; font: .82rem/1.5 var(--mono); color: var(--gold); white-space: pre-wrap; overflow-x: auto; }
+.note { color: var(--mute); font-size: .9rem; max-width: 46rem; }
+code { font-family: var(--mono); font-size: .9em; color: var(--gold); }
+
+.wire h2, .proof h2 { font: 400 1.6rem var(--serif); margin: 0 0 .6rem; }
+.wire, .proof { border-top: 1px solid var(--line); padding-top: 1.6rem; margin-top: 1.6rem; }
+.wire > p, .proof > p { color: var(--mute); max-width: 46rem; }
+.wirebar { display: flex; gap: 1.4rem; align-items: center; margin: .6rem 0; }
+.wirebox { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 860px) { .wirebox { grid-template-columns: 1fr; } }
+#wireList { position: relative; list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: .8rem; }
+#wireList li { display: grid; grid-template-columns: 4.2rem 8.2rem 1fr 4.2rem; gap: .5rem; padding: .32rem .7rem; border-bottom: 1px solid #14213a; cursor: pointer; color: var(--ice); }
+#wireList li:hover, #wireList li.sel { background: #14233a; }
+#wireList li.future { opacity: .32; }
+#wireList li .tm { color: var(--mute); }
+#wireList li.alert .wt { color: var(--gold); }
+#wireList li.ack .wt { color: var(--teal); }
+#wireList li.retry .wt { color: var(--coral); }
+#wireList li.lost .st { color: var(--coral); }
+#wireList li .st { text-align: right; color: var(--mute); }
+.inspector { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1.1rem; min-height: 12rem; }
+.inspector h3, .proof h3 { font: 400 1.15rem var(--serif); margin: 0 0 .6rem; }
+.proof h3 { margin-top: 1.6rem; }
+.inspector .hint { color: var(--mute); }
+.bytes { line-height: 1.9; word-break: break-word; font-size: .84rem; }
+.seg { padding: .1rem .25rem; border-radius: 4px; border: 1px solid transparent; }
+.s-magic, .s-ver { background: #1d2a44; }
+.s-type { background: #3a2f17; color: var(--gold); }
+.s-prio { background: #2b2240; }
+.s-session { background: #17323a; }
+.s-seq { background: #14403f; color: var(--teal); }
+.s-length { background: #2a2f3a; }
+.s-payload { background: #3d2a1f; color: #f2cfa8; }
+.s-crc32 { background: #3a1d22; color: #f0a79b; }
+.fields { border-collapse: collapse; font-size: .8rem; width: 100%; }
+.fields th { text-align: left; color: var(--mute); font-weight: 400; padding: .2rem .8rem .2rem 0; white-space: nowrap; vertical-align: top; }
+.fields td { padding: .2rem 0; word-break: break-word; }
+#flipOut, #codeOut { margin: .6rem 0 0; padding: .6rem .8rem; background: #08111d; border: 1px solid var(--line); border-radius: 8px; font-size: .8rem; white-space: pre-wrap; overflow-x: auto; min-height: 0; }
+#flipOut:empty, #codeOut:empty { display: none; }
+
+.proof table { border-collapse: collapse; font-size: .8rem; width: 100%; max-width: 52rem; }
+.proof th, .proof td { padding: .3rem .7rem; text-align: left; border-bottom: 1px solid var(--line); }
+.proof th { color: var(--mute); font-weight: 400; }
+.proof table.real td:not(:first-child), .proof table.real th:not(:first-child) { text-align: right; }
+.proof td:nth-child(2) { text-align: right; }
+.presets { display: flex; flex-wrap: wrap; gap: .6rem; margin: .6rem 0; }
+textarea#code { width: 100%; max-width: 52rem; background: #08111d; color: var(--ice); border: 1px solid var(--line); border-radius: 8px; padding: .7rem .9rem; font-size: .82rem; line-height: 1.5; resize: vertical; }
+.runbar { display: flex; gap: 1rem; align-items: center; margin: .5rem 0; }
+#runStatus { color: var(--mute); font-size: .8rem; }
+.proof .links { margin: .8rem 0; }

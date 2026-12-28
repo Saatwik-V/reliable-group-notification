@@ -16,6 +16,8 @@ const cases = [
   ["simulate", { loss: 0.3, delay_min: 0.05, delay_max: 0.15, clients: 4, alerts: 8, spacing: 0.6, seed: 3, crash: false }],
   ["simulate", { loss: 0.5, delay_min: 0.05, delay_max: 0.15, clients: 6, alerts: 10, spacing: 0.4, seed: 7, crash: false }],
   ["simulate", { loss: 0.2, delay_min: 0.05, delay_max: 0.15, clients: 4, alerts: 6, spacing: 0.6, seed: 2, crash: true }],
+  ["simulate", { loss: 0.3, duplicate: 0.3, dedupe_off: true, initial_rto: 0.3, max_retries: 3, adaptive_rto: false, delay_min: 0.05, delay_max: 0.15, clients: 4, alerts: 8, spacing: 0.6, seed: 5, crash: false }],
+  ["simulate", { loss: 0.4, max_retries: 0, delay_min: 0.05, delay_max: 0.15, clients: 3, alerts: 6, spacing: 0.6, seed: 9, crash: false }],
   ["sweep", { losses: [0, 0.1, 0.3, 0.5], seeds: 3, clients: 5, alerts: 20, spacing: 0.05, delay_min: 0.005, delay_max: 0.015 }],
 ];
 

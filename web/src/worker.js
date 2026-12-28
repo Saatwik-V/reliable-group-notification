@@ -21,7 +21,7 @@ async function start() {
 onmessage = async (event) => {
   const { id, fn, params } = event.data;
   try {
-    const out = runner[fn](JSON.stringify(params));
+    const out = runner[fn](fn === "run_code" ? params : JSON.stringify(params));
     postMessage({ type: "result", id, data: JSON.parse(out) });
   } catch (err) {
     postMessage({ type: "error", id, message: String(err) });

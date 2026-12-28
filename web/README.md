@@ -5,7 +5,8 @@ A page that runs this repository's real protocol code in the browser and lets yo
 - `src/` is the page (HTML, CSS, canvas animation) and a Web Worker that runs Python.
 - `src/demo_runner.py` is a thin driver around `netsim.scenario.run_scenario`. It logs each datagram so the page can animate it.
 - `scripts/build.mjs` copies `protocol/`, `server/`, `client/` and `netsim/` from the repository root into `dist/py/` **unchanged**, and the Pyodide runtime (from the `pyodide` npm package, no CDN) into `dist/pyodide/`.
-- `tests/pyodide-matches-cpython.mjs` runs the same scenarios in Pyodide and in CPython and requires byte-identical JSON.
+- `tests/pyodide-matches-cpython.mjs` runs seven scenarios (including changed settings and duplicate suppression turned off) in Pyodide and in CPython and requires byte-identical JSON.
+- `scripts/build.mjs` also writes `dist/py/build.json` with the commit, so the page can show which commit it was built from next to the SHA-256 of every loaded file.
 
 The network is the project's simulator (independent random loss, 50 to 150 ms delay, virtual time), not a real network.
 
