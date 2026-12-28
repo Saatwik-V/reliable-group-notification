@@ -67,6 +67,11 @@ function params() {
     spacing: 0.6,
     seed,
     crash: $("crash").checked,
+    initial_rto: Number($("rto").value),
+    max_retries: Number($("retries").value),
+    adaptive_rto: $("adaptive").checked,
+    duplicate: Number($("dup").value) / 100,
+    dedupe_off: $("dedupeOff").checked,
   };
 }
 
@@ -98,6 +103,7 @@ function setResult(data) {
   T = reduceMotion ? end : 0;
   playing = !reduceMotion;
   $("verdict").innerHTML = "";
+  renderWire();
   frame(performance.now(), true);
   last = performance.now();
   requestAnimationFrame(loop);
@@ -152,7 +158,9 @@ function drawStage(key, data, t) {
   ctx.textBaseline = "middle";
   ctx.fillText("server", g.sx, g.sy);
 
-  const shownAt = new Map(data.shown.map((s) => [s.client + ":" + s.seq, s.t]));
+  const shownAt = new Map(data.shown.filter((s) => !s.repeat).map((s) => [s.client + ":" + s.seq, s.t]));
+  const repeats = new Map();
+  for (const s of data.shown) if (s.repeat && s.t <= t) repeats.set(s.client + ":" + s.seq, (repeats.get(s.client + ":" + s.seq) || 0) + 1);
   const gaveAt = new Map(data.gave_up.map((s) => [s.client + ":" + s.seq, s.t]));
   const stageEnd = data.stats.duration + 0.4;
 
@@ -190,6 +198,15 @@ function drawStage(key, data, t) {
         ctx.fillStyle = "#06222a";
         ctx.font = "600 10px ui-monospace, monospace";
         ctx.fillText(String(s), x + 11, y + 0.5);
+        const again = repeats.get(k);
+        if (again) {
+          ctx.fillStyle = C.coral;
+          roundRect(ctx, x + 9, y - 14, 17, 11, 3);
+          ctx.fill();
+          ctx.fillStyle = "#2a0d08";
+          ctx.font = "700 9px ui-monospace, monospace";
+          ctx.fillText("×" + (again + 1), x + 17.5, y - 8);
+        }
         const age = t - shownT;
         if (age < 0.35) {
           ctx.strokeStyle = `rgba(111,195,201,${0.7 * (1 - age / 0.35)})`;
@@ -279,7 +296,8 @@ function dot(ctx, x, y, color, alpha, ring) {
 
 function counters(key, data, t) {
   const st = stages[key];
-  const shown = data.shown.filter((s) => s.t <= t).length;
+  const shown = data.shown.filter((s) => s.t <= t && !s.repeat).length;
+  const twice = data.shown.filter((s) => s.t <= t && s.repeat).length;
   let sent = 0, lost = 0, retries = 0;
   for (const p of data.packets) {
     if (p.t > t) break;
@@ -290,7 +308,10 @@ function counters(key, data, t) {
   st.score.textContent = `${shown} / ${data.stats.expected}`;
   const gave = data.gave_up.filter((s) => s.t <= t).length;
   st.facts.textContent =
-    `${sent} datagrams · ${lost} lost` + (key === "reliable" ? ` · ${retries} resent` : "") + (gave ? ` · ${gave} reported undeliverable` : "");
+    `${sent} datagrams · ${lost} lost` +
+    (key === "reliable" ? ` · ${retries} resent` : "") +
+    (gave ? ` · ${gave} reported undeliverable` : "") +
+    (twice ? ` · ${twice} shown twice` : "");
 }
 
 function verdict() {
@@ -304,6 +325,8 @@ function verdict() {
     if (r.reported_failed) html += `, and reported the ${r.reported_failed} it could not deliver to the crashed client`;
     html += `, using ${r.datagrams} datagrams (${r.retransmissions} resends) against ${n.datagrams}.`;
   }
+  const twice = n.repeat_shows + r.repeat_shows;
+  if (twice) html += ` With duplicate suppression off, ${n.repeat_shows} alerts were shown twice by plain UDP and ${r.repeat_shows} by UDP Alerts.`;
   $("verdict").innerHTML = html;
 }
 
@@ -315,6 +338,7 @@ function frame(now, force) {
   counters("reliable", result.reliable, T);
   $("scrub").value = String(Math.round((T / end) * 1000));
   $("clock").textContent = `${T.toFixed(1)} s`;
+  updateWire(T);
   $("play").textContent = playing ? "Pause" : "Play";
   $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
   if (T >= end - 1e-9) {
@@ -394,6 +418,177 @@ $("sweepBtn").onclick = async () => {
   btn.disabled = false;
 };
 drawChart([]);
+
+
+// ---- the protocol's own settings -----------------------------------------------------------------
+function cfgText() {
+  const p = params();
+  return `ReliabilityConfig(initial_rto=${p.initial_rto}, max_retries=${p.max_retries}, adaptive_rto=${p.adaptive_rto ? "True" : "False"})` +
+    `\nNetworkConditions(loss=${p.loss}, duplicate=${p.duplicate}, delay_min=${p.delay_min}, delay_max=${p.delay_max})` +
+    (p.dedupe_off ? "\nDedupeWindow.add = lambda self, seq: True   # the break" : "");
+}
+function knobsChanged() {
+  $("rtoOut").textContent = Number($("rto").value).toFixed(1) + " s";
+  $("retriesOut").textContent = $("retries").value;
+  $("dupOut").textContent = $("dup").value + "%";
+  $("breakNote").hidden = !$("dedupeOff").checked;
+  $("cfgLine").textContent = cfgText();
+  rerun();
+}
+for (const id of ["rto", "retries", "dup"]) $(id).oninput = knobsChanged;
+for (const id of ["adaptive", "dedupeOff"]) $(id).onchange = knobsChanged;
+$("knobReset").onclick = () => {
+  $("rto").value = "0.5"; $("retries").value = "6"; $("dup").value = "0";
+  $("adaptive").checked = true; $("dedupeOff").checked = false;
+  knobsChanged();
+};
+$("loss").addEventListener("input", () => { $("cfgLine").textContent = cfgText(); });
+$("cfgLine").textContent = cfgText();
+
+// ---- the wire log and the packet inspector --------------------------------------------------------
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(bytes) { let c = 0xffffffff; for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+const hexBytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+const toHex = (arr) => Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+const num = (arr) => arr.reduce((a, b) => a * 256 + b, 0);
+const SOURCE = "https://github.com/Saatwik-V/reliable-group-notification/blob/main/";
+
+let wireRows = [];
+let wireCount = -1;
+function describe(p) {
+  const who = "C" + (p.client + 1);
+  const arrow = p.dir === "down" ? `server → ${who}` : `${who} → server`;
+  let what = p.kind === "alert" ? `ALERT #${p.seq}` : `ACK #${p.seq}`;
+  if (p.retry) what += ` · resend ${p.send_no - 1} after ${p.since_prev.toFixed(3)} s`;
+  return { arrow, what };
+}
+function renderWire() {
+  const list = $("wireList");
+  const data = result[$("wireMode").value];
+  list.innerHTML = "";
+  wireRows = data.packets.map((p) => {
+    const { arrow, what } = describe(p);
+    const li = document.createElement("li");
+    li.tabIndex = 0;
+    li.className = p.lost ? "lost" : p.retry ? "retry" : p.kind;
+    li.innerHTML = `<span class="tm">${p.t.toFixed(3)}s</span><span class="ar">${arrow}</span><span class="wt">${what}</span><span class="st">${p.lost ? "lost" : "arrived"}</span>`;
+    li.onclick = () => openPacket(p, li);
+    li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPacket(p, li); } };
+    list.appendChild(li);
+    return { li, t: p.t };
+  });
+  wireCount = -1;
+  $("inspector").innerHTML = '<p class="hint">Pick a datagram to decode it.</p>';
+}
+function updateWire(t) {
+  if (!wireRows.length) return;
+  let n = 0;
+  for (const r of wireRows) { const on = r.t <= t; r.li.classList.toggle("future", !on); if (on) n++; }
+  if (n !== wireCount) {
+    wireCount = n;
+    if ($("wireFollow").checked && playing && n > 0) {
+      // scroll the list itself, never the page
+      const list = $("wireList"), li = wireRows[n - 1].li;
+      list.scrollTop = Math.max(0, li.offsetTop - list.clientHeight + li.offsetHeight + 4);
+    }
+  }
+}
+$("wireMode").onchange = () => result && renderWire();
+
+function segments(bytes) {
+  const n = bytes.length;
+  return [
+    ["magic", 0, 2], ["ver", 2, 3], ["type", 3, 4], ["prio", 4, 5], ["session", 5, 9], ["seq", 9, 13], ["length", 13, 15],
+    ["payload", 15, n - 4], ["crc32", n - 4, n],
+  ].filter(([, a, b]) => b > a);
+}
+function openPacket(p, li) {
+  for (const r of wireRows) r.li.classList.remove("sel");
+  li.classList.add("sel");
+  const bytes = hexBytes(p.hex);
+  const body = bytes.slice(0, bytes.length - 4);
+  const crcWire = num(Array.from(bytes.slice(bytes.length - 4)));
+  const crcMine = crc32(body);
+  const segs = segments(bytes);
+  const hexHtml = segs.map(([name, a, b]) => `<span class="seg s-${name}" title="${name}">${toHex(bytes.slice(a, b)).match(/../g).join(" ")}</span>`).join(" ");
+  const field = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+  $("inspector").innerHTML = `
+    <h3>${p.kind === "alert" ? "ALERT" : "ACK"} #${p.seq}, ${p.dir === "down" ? "server to C" : "C"}${p.client + 1}${p.dir === "down" ? "" : " to server"}</h3>
+    <p class="bytes mono">${hexHtml}</p>
+    <table class="fields mono">
+      ${field("magic", "“UA”")}${field("type", `${p.type}`)}${field("priority", p.priority)}${field("session", p.session)}${field("sequence", p.seq)}
+      ${p.kind === "alert" ? field("payload", JSON.stringify(p.text)) : ""}
+      ${field("size", bytes.length + " bytes, sent at " + p.t.toFixed(3) + " s")}
+      ${field("fate", p.lost ? "dropped by the network" : "arrives at " + p.arrive.map((a) => a.toFixed(3)).join(" s and ") + " s")}
+      ${p.retry ? field("why again", `no ACK ${p.since_prev.toFixed(3)} s after the previous send, so this is send ${p.send_no} (the timer comes from server/reliability.py)`) : ""}
+      ${field("CRC-32", `<b>${crcWire === crcMine ? "matches" : "MISMATCH"}</b>: in the packet 0x${crcWire.toString(16).padStart(8, "0")}, recomputed here in JavaScript 0x${crcMine.toString(16).padStart(8, "0")}`)}
+    </table>
+    <p class="links"><a href="${SOURCE}protocol/packet_format.py">packet layout: protocol/packet_format.py</a></p>
+    <button id="flipBit" type="button">Flip one bit and ask the real decoder</button>
+    <pre id="flipOut" class="mono" aria-live="polite"></pre>`;
+  $("flipBit").onclick = async () => {
+    const code = `from protocol.packet_format import decode\nwire = bytearray.fromhex("${p.hex}")\nprint("before:", decode(bytes(wire)))\nwire[12] ^= 1   # one bit of the sequence number\ntry:\n    print("after: ", decode(bytes(wire)))\nexcept Exception as e:\n    print("after:  rejected,", type(e).__name__ + ":", e)`;
+    $("flipOut").textContent = "…";
+    const r = await call("run_code", code);
+    $("flipOut").textContent = (r.out + r.error).trim();
+  };
+}
+
+// ---- what is loaded: files, sizes, hashes ---------------------------------------------------------
+async function fingerprint() {
+  try {
+    const files = await (await fetch("py/manifest.json")).json();
+    const build = await (await fetch("py/build.json")).json().catch(() => ({}));
+    const rows = [];
+    for (const name of files) {
+      const buf = await (await fetch("py/" + name)).arrayBuffer();
+      const digest = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", buf)));
+      const text = new TextDecoder().decode(buf);
+      const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+      const ref = build.commit || "main";
+      const path = name === "demo_runner.py" ? "web/src/demo_runner.py" : name;
+      rows.push(`<tr><td><a href="https://github.com/${build.repo || "Saatwik-V/reliable-group-notification"}/blob/${ref}/${path}">${name}</a></td><td>${lines}</td><td title="${digest}">${digest.slice(0, 16)}…${digest.slice(-8)}</td></tr>`);
+    }
+    $("fpTable").querySelector("tbody").innerHTML = rows.join("");
+    $("fpHead").innerHTML = build.commit
+      ? `${files.length} Python files, built from commit <a href="https://github.com/${build.repo}/commit/${build.commit}"><code>${build.commit.slice(0, 7)}</code></a>. Hover a hash for the full value.`
+      : `${files.length} Python files. Hover a hash for the full value.`;
+  } catch (err) {
+    $("fpHead").textContent = "Could not read the file list: " + err;
+  }
+}
+fingerprint();
+
+// ---- the Python prompt ----------------------------------------------------------------------------
+const PRESETS = {
+  source: `import inspect\nfrom server.reliability import ReliableSender\n\n# the method the server calls whenever a retransmission timer may have expired\nprint(inspect.getsource(ReliableSender.tick))`,
+  decode: `from protocol.packet_format import Packet, PacketType, Priority, decode\n\nwire = Packet(PacketType.ALERT, seq=7, priority=Priority.HIGH, session=1234, payload=b"fire drill").encode()\nprint(wire.hex())\nprint(decode(wire))\n\nbad = bytearray(wire)\nbad[16] ^= 1          # flip one bit of the payload\ntry:\n    decode(bytes(bad))\nexcept Exception as e:\n    print("rejected:", e)`,
+  scenario: `from netsim.conditions import NetworkConditions\nfrom netsim.scenario import run_scenario\n\nfor mode in ("naive", "reliable"):\n    r = run_scenario(n_clients=5, n_alerts=20, mode=mode, seed=1, spacing=0.1,\n                     conditions=NetworkConditions(loss=0.4, delay_min=0.02, delay_max=0.06))\n    print(f"{mode:9} shown {r.displayed_deliveries}/{r.expected_deliveries}  datagrams {r.net.sent}")`,
+};
+$("code").value = PRESETS.source;
+for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => { $("code").value = PRESETS[b.dataset.preset]; $("codeOut").textContent = ""; };
+$("runCode").onclick = async () => {
+  const btn = $("runCode");
+  btn.disabled = true;
+  $("runStatus").textContent = "running…";
+  const slow = setTimeout(() => { $("runStatus").textContent = "still running; reload the page to stop it"; }, 15000);
+  const t0 = performance.now();
+  try {
+    const r = await call("run_code", $("code").value);
+    $("codeOut").textContent = (r.out + (r.error ? "\n" + r.error : "")).trim() || "(no output)";
+    $("runStatus").textContent = `ran in ${Math.round(performance.now() - t0)} ms`;
+  } catch (err) {
+    $("codeOut").textContent = String(err);
+    $("runStatus").textContent = "";
+  } finally {
+    clearTimeout(slow);
+    btn.disabled = false;
+  }
+};
 
 window.__demo = { state: () => ({ T, end, playing, result }), call };
 rerun();

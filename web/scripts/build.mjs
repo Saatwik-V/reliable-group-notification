@@ -4,6 +4,7 @@
 //   - the project's own Python packages, copied unchanged from the repository root
 import { cpSync, mkdirSync, readdirSync, writeFileSync, rmSync, existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -33,5 +34,10 @@ for (const pkg of ["protocol", "server", "client", "netsim"]) {
   }
 }
 writeFileSync(join(dist, "py", "manifest.json"), JSON.stringify(files, null, 1));
+let commit = process.env.VERCEL_GIT_COMMIT_SHA || "";
+if (!commit) {
+  try { commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo }).toString().trim(); } catch { commit = ""; }
+}
+writeFileSync(join(dist, "py", "build.json"), JSON.stringify({ commit, repo: "Saatwik-V/reliable-group-notification" }));
 const size = (d) => readdirSync(d, { recursive: true }).reduce((n, f) => { const p = join(d, f); return n + (statSync(p).isFile() ? statSync(p).size : 0); }, 0);
 console.log(`built ${files.length} Python files; dist is ${(size(dist) / 1e6).toFixed(1)} MB`);
