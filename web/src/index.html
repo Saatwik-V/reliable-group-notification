@@ -132,78 +132,137 @@
     </div>
   </section>
 
-  <section class="sweep" id="sweep">
-    <h2>Not one lucky roll: five random networks at every loss rate</h2>
-    <p>The same simulator, 5 clients and 30 alerts per run, averaged over five seeds per point. The line is computed here, in your browser, when you press the button.</p>
-    <div class="sweepbar">
-      <button id="sweepBtn" type="button">Run the sweep</button>
-      <span id="sweepStatus" class="mono" aria-live="polite"></span>
-    </div>
-    <svg id="chart" viewBox="0 0 640 300" role="img" aria-label="Delivery rate versus packet loss for plain UDP and for UDP Alerts"></svg>
-    <table id="sweepTable" class="mono" hidden>
-      <thead><tr><th>loss</th><th>plain UDP shown</th><th>UDP Alerts shown</th><th>UDP Alerts mean time to show</th></tr></thead>
-      <tbody></tbody>
-    </table>
+  <section class="sweep" id="sweep" aria-labelledby="sweepH">
+    <h2 id="sweepH">Not one lucky roll</h2>
+    <p>Five random networks at every loss rate, 5 clients and 30 alerts each, run in your browser as you watch.</p>
+    <div class="chartbox live"><svg id="chart" role="img" aria-label="Alerts shown against packet loss, for plain UDP and for UDP Alerts"></svg></div>
+    <p id="sweepStatus" class="mono" aria-live="polite">Starts when the chart is on screen.</p>
+    <details class="numbers"><summary>Show the numbers</summary>
+      <div class="scroll"><table id="sweepTable" class="mono">
+        <thead><tr><th>loss</th><th>plain UDP shown</th><th>UDP Alerts shown</th><th>mean time to show</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </details>
   </section>
 
-  <section class="proof" id="proof">
-    <h2>Check that it is the real code</h2>
-    <h3>1. The files this page is running</h3>
-    <p id="fpHead">Reading the files Python loaded…</p>
-    <table id="fpTable" class="mono">
-      <thead><tr><th>file</th><th>lines</th><th>SHA-256 (computed in your browser)</th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <p class="note">To compare: clone the repository, check out that commit, and run <code>sha256sum server/reliability.py</code>. The hashes match because the page serves those files byte for byte. Only <code>demo_runner.py</code> is written for this page; it records the datagrams and does not change the protocol.</p>
+  <section class="proof" id="proof" aria-labelledby="proofH">
+    <h2 id="proofH">Check it for yourself</h2>
+    <p>Open a tile for its evidence.</p>
+    <div class="bento">
+      <details class="tile wide dark">
+        <summary>
+          <span class="claim"><b>600 of 600</b> alerts shown while the Linux kernel really dropped packets at 30%. Plain UDP: 418.</span>
+          <span class="caveat">One CI run on one machine's loopback, not a multi-host network.</span>
+        </summary>
+        <div class="evidence">
+          <p>The same two programs over real UDP sockets, with <code>tc netem</code> dropping packets on a GitHub Actions runner. 4 clients, 30 alerts, 5 repeats per row, 600 alerts per row.</p>
+          <div class="scroll"><table class="mono">
+            <thead><tr><th>kernel loss rule</th><th>plain UDP shown</th><th>UDP Alerts shown</th></tr></thead>
+            <tbody>
+              <tr><td>10%</td><td>531 / 600 (88.5%)</td><td>600 / 600</td></tr>
+              <tr><td>30%</td><td>418 / 600 (69.7%)</td><td>600 / 600</td></tr>
+              <tr><td>50%</td><td>272 / 600 (45.3%)</td><td>596 / 600 (99.3%)</td></tr>
+            </tbody>
+          </table></div>
+          <p><a href="https://github.com/Saatwik-V/reliable-group-notification/actions/runs/52326037004">The CI run with these numbers</a>, <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/tools/real-loss-ci.sh">the script that sets the loss</a> and <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/benchmarks/real_loss.py">the benchmark</a>.</p>
+        </div>
+      </details>
 
-    <h3>2. Read and run it yourself</h3>
-    <p>This is a Python prompt inside the page, connected to the same modules. Try an example, then edit it.</p>
-    <div class="presets">
-      <button type="button" data-preset="source">Show the retransmit code that is running</button>
-      <button type="button" data-preset="decode">Decode a packet by hand</button>
-      <button type="button" data-preset="scenario">Run my own scenario</button>
+      <details class="tile wide">
+        <summary>
+          <span class="claim"><b>99.95%</b> delivered at 30% loss, against 70.9% for plain UDP.</span>
+          <span class="caveat">Seeded simulation, mean of 20 random networks.</span>
+        </summary>
+        <div class="evidence">
+          <p>5 clients, 40 alerts, one-way delay 5 to 15 ms, loss in both directions, 20 seeds per row.</p>
+          <div class="scroll"><table class="mono">
+            <thead><tr><th>packet loss</th><th>plain UDP</th><th>UDP Alerts</th><th>mean time to show</th></tr></thead>
+            <tbody>
+              <tr><td>0%</td><td>100%</td><td>100%</td><td>10 ms</td></tr>
+              <tr><td>10%</td><td>90.5%</td><td>100%</td><td>19 ms</td></tr>
+              <tr><td>30%</td><td>70.9%</td><td>99.95%</td><td>102 ms</td></tr>
+              <tr><td>50%</td><td>49.6%</td><td>99.10%</td><td>1.0 s</td></tr>
+            </tbody>
+          </table></div>
+          <p><a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/docs/results/README.md">How it was measured and what it does not show</a>.</p>
+        </div>
+      </details>
+
+      <details class="tile">
+        <summary>
+          <span class="claim"><b>301</b> automated tests, 96% coverage.</span>
+          <span class="caveat">Statements and branches.</span>
+        </summary>
+        <div class="evidence">
+          <p>Packet round trips, every single-bit corruption rejected, 45,000 fuzz inputs, the sender's timers against a hand-cranked clock, the real server and client under 0, 10, 30 and 50% loss with fixed seeds, and real UDP sockets with injected loss, restarts and crashed clients.</p>
+          <p><a href="https://github.com/Saatwik-V/reliable-group-notification/tree/main/tests">The tests</a> and <a href="https://github.com/Saatwik-V/reliable-group-notification/actions/workflows/ci.yml">their CI runs</a>.</p>
+        </div>
+      </details>
+
+      <details class="tile">
+        <summary>
+          <span class="claim"><b>Byte for byte</b> the same results here as in CPython.</span>
+          <span class="caveat">Checked by CI on seven scenarios.</span>
+        </summary>
+        <div class="evidence">
+          <p>The retransmission timers, ACK handling and duplicate suppression running in this page are the repository's <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/server/reliability.py">server/reliability.py</a> and <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/client/core.py">client/core.py</a>, unchanged, run by Python compiled to WebAssembly (Pyodide<span id="pyv"></span>).</p>
+          <p>A test runs the same scenarios in that Python and in CPython and requires identical output, including changed settings and duplicate suppression turned off. <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/web/tests/pyodide-matches-cpython.mjs">Read the test</a>.</p>
+        </div>
+      </details>
+
+      <details class="tile">
+        <summary>
+          <span class="claim"><b><span id="fpCount">24</span> files</b> of Python, hashed by your browser.</span>
+          <span class="caveat">Compare them with the repository.</span>
+        </summary>
+        <div class="evidence">
+          <p id="fpHead">Reading the files Python loaded…</p>
+          <div class="scroll"><table id="fpTable" class="mono">
+            <thead><tr><th>file</th><th>lines</th><th>SHA-256</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p>Check out that commit and run <code>sha256sum server/reliability.py</code>. Only <code>demo_runner.py</code> is written for this page: it records the datagrams and does not change the protocol.</p>
+        </div>
+      </details>
+
+      <details class="tile all dark" id="promptTile">
+        <summary>
+          <span class="claim"><b>Run it yourself</b> A Python prompt connected to the loaded modules.</span>
+          <span class="caveat">Print the retransmission code, decode a packet, run your own scenario.</span>
+        </summary>
+        <div class="evidence">
+          <div class="presets">
+            <button type="button" data-preset="source">Show the retransmit code that is running</button>
+            <button type="button" data-preset="decode">Decode a packet by hand</button>
+            <button type="button" data-preset="scenario">Run my own scenario</button>
+          </div>
+          <textarea id="code" class="mono" spellcheck="false" rows="9" aria-label="Python code"></textarea>
+          <div class="runbar"><button id="runCode" type="button">Run</button><span id="runStatus" class="mono"></span></div>
+          <pre id="codeOut" class="mono" aria-live="polite"></pre>
+        </div>
+      </details>
     </div>
-    <textarea id="code" class="mono" spellcheck="false" rows="9" aria-label="Python code"></textarea>
-    <div class="runbar"><button id="runCode" type="button">Run</button><span id="runStatus" class="mono"></span></div>
-    <pre id="codeOut" class="mono" aria-live="polite"></pre>
-
-    <h3>3. Not just a simulation</h3>
-    <p>The same two programs, over real UDP sockets, with the Linux kernel dropping packets (<code>tc netem</code>), measured on a GitHub Actions runner. 4 clients, 30 alerts, 5 repeats per row, 600 alerts per row.</p>
-    <table class="mono real">
-      <thead><tr><th>kernel loss rule</th><th>plain UDP shown</th><th>UDP Alerts shown</th></tr></thead>
-      <tbody>
-        <tr><td>10%</td><td>531 / 600 (88.5%)</td><td>600 / 600</td></tr>
-        <tr><td>30%</td><td>418 / 600 (69.7%)</td><td>600 / 600</td></tr>
-        <tr><td>50%</td><td>272 / 600 (45.3%)</td><td>596 / 600 (99.3%)</td></tr>
-      </tbody>
-    </table>
-    <p class="links"><a href="https://github.com/Saatwik-V/reliable-group-notification/actions/runs/52326037004">The CI run with these numbers</a> ·
-      <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/tools/real-loss-ci.sh">the script that sets the loss</a> ·
-      <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/benchmarks/real_loss.py">the benchmark</a></p>
-    <p class="note">One CI run on one machine's loopback interface, not a multi-host network. Open the run's "Real packet loss" job and read the annotations to see the raw lines.</p>
   </section>
 
-  <section class="how" id="how">
-    <h2>What you are looking at</h2>
+  <section class="limits" aria-labelledby="limitsH">
+    <h2 id="limitsH">What it does not do</h2>
     <ul>
-      <li><b>It is the real code.</b> The retransmission timers, ACK handling and duplicate suppression running here are
-        <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/server/reliability.py">server/reliability.py</a> and
-        <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/client/core.py">client/core.py</a>, copied into this page unchanged and run by Python compiled to WebAssembly (Pyodide<span id="pyv"></span>). A test runs the same scenarios in this Python and in CPython and requires identical output.</li>
-      <li><b>The network is simulated.</b> The link drops each datagram independently with the probability you chose and delays the rest by 50 to 150 ms, in virtual time. It is the project's own <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/netsim/virtual.py">netsim</a>, not a measurement of a real network. The repository's test suite also runs the real client and server over real UDP sockets with loss injected on the sending side.</li>
-      <li><b>Nothing is hidden on failure.</b> Crash a client: the server retries, then reports each alert it could not deliver instead of pretending it did.</li>
-      <li><b>The cost is visible.</b> Reliable delivery sends more datagrams and takes longer to show an alert than a lucky plain one. The counters under each panel keep both numbers.</li>
+      <li><b>No authentication or encryption.</b> For trusted networks only. CRC-32 catches accidents, not attackers.</li>
+      <li><b>The network on this page is simulated.</b> Independent random loss and 50 to 150 ms delay in virtual time, from the project's own <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/netsim/virtual.py">netsim</a>.</li>
+      <li><b>No storage.</b> Server state is in memory, offline clients get nothing later, and order between alerts is not guaranteed.</li>
+      <li><b>Small scale.</b> Tested to 15 real clients, never on a real multi-host network.</li>
     </ul>
-    <p class="links"><a href="https://github.com/Saatwik-V/reliable-group-notification">Source and docs on GitHub</a></p>
+    <p><a href="https://github.com/Saatwik-V/reliable-group-notification">Source and docs on GitHub</a></p>
   </section>
-
 </main>
 
 <nav class="pill" aria-label="On this page">
-  <a href="#race" class="on">The race</a>
-  <a href="#wire">Wire</a>
-  <a href="#sweep">Sweep</a>
+  <span class="pill-bg" aria-hidden="true"></span>
+  <a href="#race" class="on">Race</a>
+  <a href="#follow">One alert</a>
+  <a href="#wire">Packets</a>
+  <a href="#sweep">Loss rates</a>
   <a href="#proof">Proof</a>
-  <a href="#how">How</a>
 </nav>
 
 

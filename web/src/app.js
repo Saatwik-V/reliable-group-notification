@@ -194,6 +194,24 @@ $("scrub").oninput = () => seek((Number($("scrub").value) / 1000) * state.end, f
 $("cfgLine").textContent = cfgText();
 new ResizeObserver(() => { race.layout(state.result?.params.clients ?? Number($("clients").value)); if (state.result) race.draw(state.result, state.T); }).observe($("cNaive").parentElement);
 
+// The nav's highlight springs to the section being read.
+const nav = document.querySelector(".pill");
+const links = [...nav.querySelectorAll("a")];
+function mark(link) {
+  links.forEach((l) => l.classList.toggle("on", l === link));
+  links.forEach((l) => (l === link ? l.setAttribute("aria-current", "true") : l.removeAttribute("aria-current")));
+  const bg = nav.querySelector(".pill-bg");
+  bg.style.width = link.offsetWidth + "px";
+  bg.style.transform = `translateX(${link.offsetLeft}px)`;
+}
+const section = (link) => document.querySelector(link.getAttribute("href"));
+const spy = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) mark(links.find((l) => section(l) === e.target) ?? links[1]);
+}, { rootMargin: "-45% 0px -50% 0px" });
+for (const el of [...links.map(section), $("crashed")]) spy.observe(el);
+mark(links[0]);
+addEventListener("resize", () => mark(nav.querySelector(".on")));
+
 // The section nav appears once the race has scrolled away, so it never covers the controls.
 new IntersectionObserver(([e]) => document.querySelector(".pill").classList.toggle("shown", e.intersectionRatio < 0.35), { threshold: [0, 0.35, 1] }).observe($("race"));
 
@@ -201,5 +219,5 @@ window.__demo = { state: () => ({ T: state.T, end: state.end, playing: state.pla
 changed();
 call("run_code", "")
   .catch(() => {})
-  .then(() => Promise.all([import("./story.js"), import("./wire.js"), import("./evidence.js")]))
+  .then(() => Promise.all([import("./story.js"), import("./wire.js"), import("./proof.js")]))
   .catch((err) => console.error(err));
