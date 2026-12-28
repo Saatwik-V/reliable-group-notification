@@ -29,9 +29,9 @@ Localhost never loses packets, so a naive UDP program looks perfect until it mee
 
 The code in [`protocol/`](protocol/), [`server/`](server/), [`client/`](client/) and [`netsim/`](netsim/) runs unchanged in the page through Python compiled to WebAssembly, and a CI job checks that it gives byte-for-byte the same results as CPython. The network is the project's simulator, not a real one; the section below on real packet loss is the real-socket test. Page source: [`web/`](web/).
 
-https://github.com/user-attachments/assets/63e512fe-f4bd-4a02-81ad-2ffce71d572a
+https://github.com/user-attachments/assets/6d254e5d-55b3-43e9-97c5-34d8d35ec75b
 
-<sub>About 75 seconds, a screen recording of the demo: 30 % loss, then 50 %, then a crashed client (the server reports what it could not deliver), a packet opened and a bit flipped, duplicate suppression turned off, the source printed from inside the page, and the loss sweep.</sub>
+<sub>About 80 seconds, a screen recording of the demo: the race at 30 % loss, then 50 %, a crashed client (the server reports what it could not deliver), a packet opened and a bit flipped, duplicated packets, the source printed from inside the page, and the loss sweep.</sub>
 
 ## Watch the walkthrough
 
