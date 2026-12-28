@@ -87,6 +87,35 @@
   </details>
 </section>
 
+<section class="follow live" id="follow" aria-labelledby="followH">
+  <header>
+    <h2 id="followH">Follow one alert</h2>
+    <p id="followNote">Waiting for the first run…</p>
+  </header>
+  <div class="follow-grid">
+    <div class="follow-stage" id="followStage" data-kind="alert" data-fate="ok" aria-hidden="true">
+      <p class="link-label mono">UDP Alerts</p>
+      <div class="track">
+        <div class="end end-server"><b>server</b><span>waiting for an ACK</span></div>
+        <div class="link">
+          <span class="packet"><b class="mono">#1</b></span>
+          <span class="shards"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="end end-client"><b>C1</b><span>waiting</span></div>
+      </div>
+    </div>
+    <ol class="steps" id="followSteps"></ol>
+  </div>
+</section>
+
+<section class="crashed live" id="crashed" aria-labelledby="crashedH">
+  <h2 id="crashedH">If a client is gone, the server says so</h2>
+  <p>The same network with the last client switched off. Each bar is how long the server waited before trying again, to scale.</p>
+  <ol class="ladder" id="ladder"><li>Running…</li></ol>
+  <p class="sum" id="crashSum"></p>
+  <p class="limit">A reported failure can still have been shown, if only the acknowledgements were lost. No protocol can tell the two apart.</p>
+</section>
+
 <main>
   <section class="wire" id="wire">
     <h2>What actually crossed the wire</h2>
