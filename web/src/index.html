@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDP Alerts: watch packets get lost, and alerts still arrive</title>
+<meta name="description" content="The real UDP Alerts protocol code (Python), running in your browser over a simulated lossy network. Drag the packet loss and compare plain UDP with acknowledgements and retries.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23070a12%27/%3E%3Ccircle cx=%2710%27 cy=%2716%27 r=%274%27 fill=%27%23deb780%27/%3E%3Ccircle cx=%2722%27 cy=%2716%27 r=%274%27 fill=%27%236fc3c9%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <p class="crumb"><a href="https://github.com/Saatwik-V/reliable-group-notification">UDP Alerts</a> · a Computer Networks project by V Saatwik</p>
+  <h1>UDP never says whether a packet arrived.</h1>
+  <p class="lede">Send the same eight alerts across the same bad network twice. Once sent and forgotten, once with acknowledgements and retries. Drag the loss up.</p>
+</header>
+
+<main>
+  <section class="controls" aria-label="Network settings">
+    <label class="loss">
+      <span class="lbl">Packets lost on the link <output id="lossOut">30%</output></span>
+      <input id="loss" type="range" min="0" max="60" step="5" value="30">
+    </label>
+    <label>
+      <span class="lbl">Clients</span>
+      <select id="clients"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+    </label>
+    <label class="check">
+      <input id="crash" type="checkbox"> <span>Crash the last client</span>
+    </label>
+    <button id="roll" type="button">New random network</button>
+  </section>
+
+  <section class="stages" aria-label="The same alerts over the same network">
+    <article class="stage" id="stageNaive">
+      <h2>Plain UDP <small>send once, hope</small></h2>
+      <canvas id="cNaive" role="img" aria-label="Animation of alerts sent once over a lossy link"></canvas>
+      <div class="score"><span class="big" id="nNaive">0 / 0</span><span class="what">alerts shown</span></div>
+      <p class="facts" id="fNaive"></p>
+    </article>
+    <article class="stage" id="stageReliable">
+      <h2>UDP Alerts <small>acknowledge, retry, report</small></h2>
+      <canvas id="cReliable" role="img" aria-label="Animation of alerts acknowledged and retried over the same lossy link"></canvas>
+      <div class="score"><span class="big" id="nReliable">0 / 0</span><span class="what">alerts shown</span></div>
+      <p class="facts" id="fReliable"></p>
+    </article>
+  </section>
+
+  <section class="transport" aria-label="Playback">
+    <button id="play" type="button" aria-label="Pause">Pause</button>
+    <button id="restart" type="button">Replay</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time">
+    <span id="clock" class="mono">0.0 s</span>
+    <label class="speed"><span class="lbl">Speed</span>
+      <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    </label>
+  </section>
+
+  <p id="verdict" class="verdict" aria-live="polite"></p>
+
+  <p class="legend">
+    <span><i class="dot alert"></i>alert</span>
+    <span><i class="dot retry"></i>alert sent again</span>
+    <span><i class="dot ack"></i>acknowledgement</span>
+    <span><i class="dot lost"></i>lost on the way</span>
+    <span><i class="chip on"></i>shown once</span>
+    <span><i class="chip off"></i>never shown</span>
+    <span><i class="chip fail"></i>server gave up and reported it</span>
+  </p>
+
+  <section class="sweep">
+    <h2>Not one lucky roll: five random networks at every loss rate</h2>
+    <p>The same simulator, 5 clients and 30 alerts per run, averaged over five seeds per point. The line is computed here, in your browser, when you press the button.</p>
+    <div class="sweepbar">
+      <button id="sweepBtn" type="button">Run the sweep</button>
+      <span id="sweepStatus" class="mono" aria-live="polite"></span>
+    </div>
+    <svg id="chart" viewBox="0 0 640 300" role="img" aria-label="Delivery rate versus packet loss for plain UDP and for UDP Alerts"></svg>
+    <table id="sweepTable" class="mono" hidden>
+      <thead><tr><th>loss</th><th>plain UDP shown</th><th>UDP Alerts shown</th><th>UDP Alerts mean time to show</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="how">
+    <h2>What you are looking at</h2>
+    <ul>
+      <li><b>It is the real code.</b> The retransmission timers, ACK handling and duplicate suppression running here are
+        <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/server/reliability.py">server/reliability.py</a> and
+        <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/client/core.py">client/core.py</a>, copied into this page unchanged and run by Python compiled to WebAssembly (Pyodide<span id="pyv"></span>). A test runs the same scenarios in this Python and in CPython and requires identical output.</li>
+      <li><b>The network is simulated.</b> The link drops each datagram independently with the probability you chose and delays the rest by 50 to 150 ms, in virtual time. It is the project's own <a href="https://github.com/Saatwik-V/reliable-group-notification/blob/main/netsim/virtual.py">netsim</a>, not a measurement of a real network. The repository's test suite also runs the real client and server over real UDP sockets with loss injected on the sending side.</li>
+      <li><b>Nothing is hidden on failure.</b> Crash a client: the server retries, then reports each alert it could not deliver instead of pretending it did.</li>
+      <li><b>The cost is visible.</b> Reliable delivery sends more datagrams and takes longer to show an alert than a lucky plain one. The counters under each panel keep both numbers.</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Saatwik-V/reliable-group-notification">Source and docs on GitHub</a></p>
+  </section>
+</main>
+
+<div id="loading" class="loading" role="status">Starting Python in your browser (about 10 MB, once)…</div>
+<script src="app.js" type="module"></script>
+</body>
+</html>
