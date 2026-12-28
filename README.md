@@ -5,7 +5,7 @@
 
 <p align="center">
 <br>
-<b>Computer Networks project, PES University</b> &nbsp;·&nbsp; <b>MIT licence</b> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">Docs</a>
+<b>Computer Networks project, PES University</b> &nbsp;·&nbsp; <b>MIT licence</b> &nbsp;·&nbsp; <a href="https://udp-alerts-demo.vercel.app"><b>Live demo</b></a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/README.md">Docs</a>
 </p>
 
 # UDP Alerts
@@ -17,6 +17,21 @@ UDP never tells you whether a packet arrived. This project sends alerts (HIGH / 
 ## Why it matters
 
 Localhost never loses packets, so a naive UDP program looks perfect until it meets a real network. At 30 % packet loss in each direction, plain fire-and-forget UDP delivered **70.9 %** of alerts in the simulation; this protocol delivered **99.95 %** (mean of 20 random networks, [details](docs/results/README.md)). Getting from the first number to the second is the project: timers, RTT estimation, retransmission, de-duplication, liveness and a test setup that can reproduce bad networks exactly.
+
+## Try it in your browser
+
+**[Open the live demo](https://udp-alerts-demo.vercel.app)**: drag the packet loss and watch the same alerts cross the same bad network twice, once as plain UDP and once with this protocol's acknowledgements and retries. It is built so you can check that it is not just an animation:
+
+- **Open any packet.** Every datagram of the run is listed; click one to see its real bytes, decoded by [`protocol/packet_format.py`](protocol/packet_format.py), with the CRC-32 recomputed in JavaScript. Flip a bit and the real decoder rejects it.
+- **Change the protocol's own settings** (`ReliabilityConfig`: first timeout, retries, adaptive timeout) and add duplicated packets, or **break it**: turn off duplicate suppression and alerts are shown twice.
+- **Read and run the code.** A Python prompt in the page is connected to the loaded modules; one button prints the retransmission source that is running.
+- **Compare file hashes.** The page lists the 24 Python files it loaded with SHA-256 hashes computed in your browser; they match the repository at the commit shown.
+
+The code in [`protocol/`](protocol/), [`server/`](server/), [`client/`](client/) and [`netsim/`](netsim/) runs unchanged in the page through Python compiled to WebAssembly, and a CI job checks that it gives byte-for-byte the same results as CPython. The network is the project's simulator, not a real one; the section below on real packet loss is the real-socket test. Page source: [`web/`](web/).
+
+https://github.com/user-attachments/assets/63e512fe-f4bd-4a02-81ad-2ffce71d572a
+
+<sub>About 75 seconds, a screen recording of the demo: 30 % loss, then 50 %, then a crashed client (the server reports what it could not deliver), a packet opened and a bit flipped, duplicate suppression turned off, the source printed from inside the page, and the loss sweep.</sub>
 
 ## Watch the walkthrough
 
@@ -109,7 +124,19 @@ Measured by `make bench` (raw CSV, chart and scripts are in [`docs/results/`](do
 
 ![delivery rate and latency versus packet loss](docs/results/loss_sweep.png)
 
-Caveats, stated plainly: this is a **simulation** (virtual time, independent random loss), not a measurement of a real network. At 50 % loss about 2 % of deliveries are *reported* failed although some of those alerts were in fact displayed (every ACK was lost; the "two generals" problem). On a perfect localhost the reliability layer costs about 0.15-0.4 ms per alert versus about 0.02 ms for a bare socket or TCP (wall-clock, machine dependent). The old project's recorded results are kept under `docs/results/legacy/` with a warning; one of them came from invented probabilities.
+### The same test with real packet loss
+
+The table above is simulated. [`tools/real-loss-ci.sh`](tools/real-loss-ci.sh) repeats the comparison on a GitHub Actions runner with the real `AlertServer` and `AlertClient` over real UDP sockets on the loopback interface, while the Linux kernel drops packets in both directions with `tc netem` (CI job *Real packet loss*, [`benchmarks/real_loss.py`](benchmarks/real_loss.py), [the run these numbers come from](https://github.com/Saatwik-V/reliable-group-notification/actions/runs/52326037004)). 4 clients, 30 alerts, 5 repeats per row, so 600 alerts per row; the kernel's own counters say it dropped 10.9 %, 31.7 % and 50.7 % of the packets on the interface.
+
+| netem loss rule | plain UDP shown | UDP Alerts shown | UDP Alerts retransmissions |
+|---|---|---|---|
+| 10 % | 531 / 600 (88.5 %) | 600 / 600 | 72 |
+| 30 % | 418 / 600 (69.7 %) | 600 / 600 | 315 |
+| 50 % | 272 / 600 (45.3 %) | 596 / 600 (99.3 %) | 653 |
+
+One CI run, not a benchmark suite: the numbers move from run to run, and at 50 % loss the slowest repeat took 34 s. Nothing was displayed twice.
+
+Caveats, stated plainly: the first table is a **simulation** (virtual time, independent random loss); the second is real kernel loss on one machine's loopback interface, not a real multi-host network. At 50 % loss about 2 % of deliveries are *reported* failed although some of those alerts were in fact displayed (every ACK was lost; the "two generals" problem). On a perfect localhost the reliability layer costs about 0.15-0.4 ms per alert versus about 0.02 ms for a bare socket or TCP (wall-clock, machine dependent). The old project's recorded results are kept under `docs/results/legacy/` with a warning; one of them came from invented probabilities.
 
 ## Limitations
 
