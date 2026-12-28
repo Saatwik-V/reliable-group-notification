@@ -1,6 +1,7 @@
 // UDP Alerts in the browser. Python runs in worker.js; this file draws what it reports.
 const $ = (id) => document.getElementById(id);
-const C = { gold: "#deb780", coral: "#e8745f", teal: "#6fc3c9", tealDeep: "#1f6f78", ice: "#eef1f6", mute: "#a3adbd", line: "#22304a", panel: "#0d1623", node: "#13233a" };
+// Drawn on the cobalt hero: white is delivered, yellow is an alert, orange is a resend or a loss, cyan is an acknowledgement.
+const C = { alert: "#ffd84a", retry: "#ff7a3d", ack: "#9fe8ff", ink: "#1626d8", white: "#ffffff", dim: "rgba(255,255,255,.62)", line: "rgba(255,255,255,.26)", node: "rgba(255,255,255,.1)", nodeEdge: "rgba(255,255,255,.9)" };
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---- talking to the Python worker ------------------------------------------------------------
@@ -55,7 +56,7 @@ const stages = {
   reliable: { canvas: $("cReliable"), score: $("nReliable"), facts: $("fReliable") },
 };
 const W = 560;
-const ROW = 54;
+const ROW = 40;
 
 function params() {
   return {
@@ -137,7 +138,7 @@ function drawStage(key, data, t) {
   // links
   ctx.lineWidth = 1;
   for (let i = 0; i < n; i++) {
-    ctx.strokeStyle = crash && i === n - 1 ? "rgba(232,116,95,.35)" : C.line;
+    ctx.strokeStyle = crash && i === n - 1 ? "rgba(255,122,61,.55)" : C.line;
     ctx.setLineDash(crash && i === n - 1 ? [4, 5] : []);
     ctx.beginPath();
     ctx.moveTo(g.sx + 34, g.sy);
@@ -148,12 +149,13 @@ function drawStage(key, data, t) {
 
   // server
   ctx.fillStyle = C.node;
-  ctx.strokeStyle = C.tealDeep;
+  ctx.strokeStyle = C.nodeEdge;
+  ctx.lineWidth = 1.5;
   roundRect(ctx, g.sx - 34, g.sy - 26, 68, 52, 9);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = C.ice;
-  ctx.font = "600 13px system-ui, sans-serif";
+  ctx.fillStyle = C.white;
+  ctx.font = "600 13px 'Bricolage Grotesque', system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("server", g.sx, g.sy);
@@ -167,7 +169,7 @@ function drawStage(key, data, t) {
   for (let i = 0; i < n; i++) {
     const y = g.cy(i), dead = crash && i === n - 1;
     ctx.fillStyle = C.node;
-    ctx.strokeStyle = dead ? C.coral : C.tealDeep;
+    ctx.strokeStyle = dead ? C.retry : C.nodeEdge;
     ctx.setLineDash(dead ? [3, 3] : []);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -175,12 +177,12 @@ function drawStage(key, data, t) {
     ctx.fill();
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = dead ? C.coral : C.ice;
-    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.fillStyle = dead ? C.retry : C.white;
+    ctx.font = "600 12px 'Bricolage Grotesque', system-ui, sans-serif";
     ctx.fillText(dead ? "✕" : "C" + (i + 1), g.cx, y + 0.5);
     if (dead) {
-      ctx.fillStyle = C.mute;
-      ctx.font = "11px system-ui, sans-serif";
+      ctx.fillStyle = C.dim;
+      ctx.font = "11px 'Bricolage Grotesque', system-ui, sans-serif";
       ctx.textAlign = "left";
       ctx.fillText("crashed", g.chip0, y - 18);
       ctx.textAlign = "center";
@@ -192,15 +194,15 @@ function drawStage(key, data, t) {
       const shownT = shownAt.get(k), gaveT = gaveAt.get(k);
       ctx.lineWidth = 1.5;
       if (shownT !== undefined && shownT <= t) {
-        ctx.fillStyle = C.teal;
+        ctx.fillStyle = C.white;
         roundRect(ctx, x, y - 8, 22, 16, 4);
         ctx.fill();
-        ctx.fillStyle = "#06222a";
+        ctx.fillStyle = C.ink;
         ctx.font = "600 10px ui-monospace, monospace";
         ctx.fillText(String(s), x + 11, y + 0.5);
         const again = repeats.get(k);
         if (again) {
-          ctx.fillStyle = C.coral;
+          ctx.fillStyle = C.retry;
           roundRect(ctx, x + 9, y - 14, 17, 11, 3);
           ctx.fill();
           ctx.fillStyle = "#2a0d08";
@@ -209,35 +211,35 @@ function drawStage(key, data, t) {
         }
         const age = t - shownT;
         if (age < 0.35) {
-          ctx.strokeStyle = `rgba(111,195,201,${0.7 * (1 - age / 0.35)})`;
+          ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - age / 0.35)})`;
           roundRect(ctx, x - 3 - age * 14, y - 11 - age * 14, 28 + age * 28, 22 + age * 28, 7);
           ctx.stroke();
         }
       } else if (gaveT !== undefined && gaveT <= t) {
-        ctx.strokeStyle = C.coral;
-        ctx.fillStyle = "rgba(232,116,95,.28)";
+        ctx.strokeStyle = C.retry;
+        ctx.fillStyle = "rgba(255,122,61,.3)";
         roundRect(ctx, x, y - 8, 22, 16, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = C.coral;
+        ctx.fillStyle = C.retry;
         ctx.font = "600 10px ui-monospace, monospace";
         ctx.fillText("✕", x + 11, y + 0.5);
       } else if (t >= stageEnd && submitted) {
-        ctx.strokeStyle = "#8a4a4a";
-        ctx.fillStyle = "rgba(232,116,95,.12)";
+        ctx.strokeStyle = C.retry;
+        ctx.fillStyle = "rgba(255,122,61,.14)";
         roundRect(ctx, x, y - 8, 22, 16, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#b87a70";
+        ctx.fillStyle = C.retry;
         ctx.font = "10px ui-monospace, monospace";
         ctx.fillText(String(s), x + 11, y + 0.5);
       } else {
-        ctx.strokeStyle = submitted ? "#34507a" : "#1b2840";
+        ctx.strokeStyle = submitted ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.2)";
         ctx.setLineDash(submitted ? [] : [2, 3]);
         roundRect(ctx, x, y - 8, 22, 16, 4);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = submitted ? C.mute : "#3a4a66";
+        ctx.fillStyle = submitted ? C.dim : "rgba(255,255,255,.32)";
         ctx.font = "10px ui-monospace, monospace";
         ctx.fillText(String(s), x + 11, y + 0.5);
       }
@@ -250,7 +252,7 @@ function drawStage(key, data, t) {
     const y0 = g.cy(p.client), jitter = ((p.seq % 3) - 1) * 3;
     const from = p.dir === "down" ? [g.sx + 34, g.sy] : [g.cx - 16, y0];
     const to = p.dir === "down" ? [g.cx - 16, y0] : [g.sx + 34, g.sy];
-    const color = p.kind === "ack" ? C.teal : p.retry ? C.coral : C.gold;
+    const color = p.kind === "ack" ? C.ack : p.retry ? C.retry : C.alert;
     const at = (f) => [from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f + jitter];
     if (p.lost) {
       const fly = 0.06, burst = 0.45, age = t - p.t;
@@ -260,7 +262,7 @@ function drawStage(key, data, t) {
         dot(ctx, x, y, color, 1);
       } else {
         const [x, y] = at(0.5), b = (age - fly) / burst;
-        ctx.strokeStyle = `rgba(232,116,95,${1 - b})`;
+        ctx.strokeStyle = `rgba(255,122,61,${1 - b})`;
         ctx.lineWidth = 2;
         const r = 4 + b * 6;
         ctx.beginPath();
@@ -382,12 +384,12 @@ function drawChart(rows) {
   const x = (l) => 64 + (l / 0.6) * 540, y = (v) => 262 - v * 232;
   let s = "";
   for (const v of [0, 0.25, 0.5, 0.75, 1]) {
-    s += `<line x1="64" x2="604" y1="${y(v)}" y2="${y(v)}" stroke="#22304a"/><text x="54" y="${y(v) + 4}" text-anchor="end" fill="#a3adbd" font-size="11" font-family="ui-monospace,monospace">${Math.round(v * 100)}%</text>`;
+    s += `<line x1="64" x2="604" y1="${y(v)}" y2="${y(v)}" stroke="#d6daf2"/><text x="54" y="${y(v) + 4}" text-anchor="end" fill="#5a6094" font-size="11" font-family="ui-monospace,monospace">${Math.round(v * 100)}%</text>`;
   }
-  for (const l of LOSSES) s += `<text x="${x(l)}" y="279" text-anchor="middle" fill="#a3adbd" font-size="11" font-family="ui-monospace,monospace">${Math.round(l * 100)}%</text>`;
-  s += `<text x="334" y="298" text-anchor="middle" fill="#a3adbd" font-size="11">packets lost on the link</text>`;
-  s += `<text x="14" y="146" transform="rotate(-90 14 146)" text-anchor="middle" fill="#a3adbd" font-size="11">alerts shown</text>`;
-  for (const [key, color, label] of [["naive", "#deb780", "plain UDP"], ["reliable", "#6fc3c9", "UDP Alerts"]]) {
+  for (const l of LOSSES) s += `<text x="${x(l)}" y="279" text-anchor="middle" fill="#5a6094" font-size="11" font-family="ui-monospace,monospace">${Math.round(l * 100)}%</text>`;
+  s += `<text x="334" y="298" text-anchor="middle" fill="#5a6094" font-size="11">packets lost on the link</text>`;
+  s += `<text x="14" y="146" transform="rotate(-90 14 146)" text-anchor="middle" fill="#5a6094" font-size="11">alerts shown</text>`;
+  for (const [key, color, label] of [["naive", "#e2551a", "plain UDP"], ["reliable", "#1626d8", "UDP Alerts"]]) {
     if (!rows.length) continue;
     const pts = rows.map((r) => `${x(r.loss)},${y(r[key])}`).join(" ");
     s += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5"/>`;
