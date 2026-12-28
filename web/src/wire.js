@@ -29,6 +29,7 @@ let shownCount = -1;
 
 function renderWire() {
   run = state.result[$("wireMode").value];
+  marks = []; // the old run's positions must not be drawn against the new list
   list.innerHTML = "";
   rows = run.packets.map((p, i) => {
     const li = document.createElement("li");
@@ -103,7 +104,7 @@ function draw() {
 
   const focus = hovered >= 0 ? hovered : selected;
   marks.forEach((m, i) => mark(ctx, m, state.T >= m.p.t ? 1 : 0.25, i === focus));
-  if (focus >= 0) mark(ctx, marks[focus], 1, true);
+  if (marks[focus]) mark(ctx, marks[focus], 1, true);
 
   // every time a client displayed an alert it had already displayed
   ctx.strokeStyle = "#fff";

@@ -91,7 +91,12 @@ function mini(p) {
 
 function render() {
   const chosen = pick(state.result);
-  if (!chosen) return;
+  if (!chosen) {
+    steps = [];
+    list.innerHTML = "";
+    $("followNote").textContent = "No alert got through in this run, so there is no journey to follow. Lower the loss or allow more resends.";
+    return;
+  }
   steps = stepsFor(state.result, chosen);
   const lossless = !chosen.list.some((p) => p.lost);
   $("followNote").textContent = lossless
@@ -163,6 +168,7 @@ async function renderCrash() {
   const others = run.reliable.shown.filter((s) => s.client !== dead && !s.repeat).length;
   $("crashSum").textContent = `${failed} of ${params.alerts} alerts to ${who} reported undeliverable. The other clients were shown ${others} of ${(params.clients - 1) * params.alerts}. Plain UDP sent ${who} each alert once and reported nothing.`;
 }
-new IntersectionObserver(([e]) => { crashVisible = e.isIntersecting; if (state.result) renderCrash(); }, { rootMargin: "400px" }).observe($("crashed"));
+const crash = () => renderCrash().catch((err) => { $("crashSum").textContent = "The simulation failed: " + err.message; });
+new IntersectionObserver(([e]) => { crashVisible = e.isIntersecting; if (state.result) crash(); }, { rootMargin: "400px" }).observe($("crashed"));
 
-onResult(() => { render(); crashDirty = true; renderCrash(); });
+onResult(() => { render(); crashDirty = true; crash(); });

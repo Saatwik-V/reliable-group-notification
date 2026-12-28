@@ -21,7 +21,7 @@
   --cyan: #9fe8ff;
   --line: #d8dcf2;
   --mute: #565c8f;
-  --orange-ink: #c9400b;
+  --orange-ink: #a83507;
   --sans: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --pad: clamp(18px, 4.6vw, 72px);
@@ -56,7 +56,6 @@ code { font-family: var(--mono); font-size: .86em; color: var(--orange-ink); bac
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; align-content: start;
   grid-template-areas: "h h" "loss more" "stages stages" "transport transport" "outcome outcome" "legend legend" "knobs knobs";
   padding: 64px max(var(--pad), calc((100% - 84rem) / 2)) 24px;
-  background: radial-gradient(50rem 30rem at 85% 0, #2b41f0, transparent 70%), var(--cobalt);
 }
 h1 { grid-area: h; margin: 0 0 16px; font: 780 clamp(2.1rem, 5.1vw, 4.6rem)/1 var(--sans); letter-spacing: -.042em; }
 h1 span { display: inline-block; }
@@ -180,8 +179,9 @@ button:disabled { opacity: .55; cursor: default; }
 .shards i:nth-child(5) { --dx: 14; --dy: 24; }
 .shards i:nth-child(6) { --dx: 40; --dy: 8; }
 .steps { list-style: none; margin: 0; padding: 12vh 0 16vh; }
-.steps li { min-height: 46vh; opacity: .55; transition: opacity .26s; }
-.steps li.on { opacity: 1; }
+.steps li { min-height: 46vh; }
+.steps li:not(.on) :is(h3, p, .when) { color: #9aa3ee; }
+
 .steps h3 { margin: 4px 0 6px; font: 700 1.5rem/1.2 var(--sans); letter-spacing: -.02em; }
 .steps p { margin: 0; max-width: 28rem; color: #dfe2ff; }
 .steps .when { font-size: .85rem; color: var(--yellow); }
@@ -199,7 +199,10 @@ button:disabled { opacity: .55; cursor: default; }
   .follow-grid { grid-template-columns: minmax(0, 1fr); }
   .follow-stage { display: none; }
   .steps { padding: 32px 0 0; }
-  .steps li { min-height: 0; opacity: 1; margin-bottom: 28px; }
+  .steps li { min-height: 0; margin-bottom: 28px; }
+  .steps li:not(.on) h3 { color: #fff; }
+  .steps li:not(.on) p { color: #dfe2ff; }
+  .steps li:not(.on) .when { color: var(--yellow); }
   .mini { display: flex; gap: .5rem; align-items: center; max-width: 20rem; margin-top: 8px; font: .8rem var(--mono); }
   .mini i { flex: 1; border-top: 2px solid rgba(255,255,255,.35); }
   .mini.lost { color: var(--orange); }
@@ -330,3 +333,20 @@ textarea#code { width: 100%; background: var(--ink); color: #e9ecff; border: 1.5
 .limits ul { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 16px 32px; }
 .limits li { color: var(--mute); }
 .limits li b { display: block; color: var(--ink); }
+
+/* nothing on the first screen may move when a label or the status text changes */
+#play { min-width: 5.4rem; }
+.outcome { min-height: 5.6rem; }
+@media (max-width: 860px) {
+  .outcome { min-height: 8.4rem; }
+  #play { min-width: 4.6rem; }
+  .speed select { padding-inline: .4rem; }
+}
+
+/* each tile is followed to its new place when one opens */
+.tile:nth-child(1) { view-transition-name: tile-1; }
+.tile:nth-child(2) { view-transition-name: tile-2; }
+.tile:nth-child(3) { view-transition-name: tile-3; }
+.tile:nth-child(4) { view-transition-name: tile-4; }
+.tile:nth-child(5) { view-transition-name: tile-5; }
+.tile:nth-child(6) { view-transition-name: tile-6; }

@@ -23,7 +23,7 @@ Clutter: a seven-item legend; the hash table and the Python prompt fully open; a
 
 ## Information architecture
 
-One page, in the order a person asks questions. Cobalt surfaces mean "the simulator is running here"; paper surfaces mean "evidence and text". The colour change carries information.
+One page, in the order a person asks questions. Cobalt surfaces are the story, told by a run; paper surfaces are where you check it. Drawings of a run stay on cobalt even inside the paper sections.
 
 | Beat | Section | Question it answers | Signature effect | What the effect explains |
 |---|---|---|---|---|
