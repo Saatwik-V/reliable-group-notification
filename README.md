@@ -20,21 +20,28 @@ Localhost never loses packets, so a naive UDP program looks perfect until it mee
 
 ## Try it in your browser
 
-**[Open the live demo](https://udp-alerts-demo.vercel.app)**: drag the packet loss and watch the same alerts cross the same bad network twice, once as plain UDP and once with this protocol's acknowledgements and retries. It is built so you can check that it is not just an animation:
+**[Open the live demo](https://udp-alerts-demo.vercel.app)**: drag the packet loss and watch the same alerts cross the same bad network twice, once as plain UDP and once with this protocol's acknowledgements and retries. It is six short sections you move through with tabs, Back/Next or the arrow keys (a "Guide me" tour walks through them), and each one is built so you can check that it is not just an animation:
 
-<a href="https://udp-alerts-demo.vercel.app"><img src="docs/assets/web-demo.jpg" width="100%" alt="The demo's first screen: at 30% loss plain UDP shows 20 of 32 alerts and UDP Alerts shows 32 of 32"></a>
+<a href="https://udp-alerts-demo.vercel.app"><img src="docs/assets/web-demo.jpg" width="100%" alt="The demo's first section: at 30% loss plain UDP shows 20 of 32 alerts and UDP Alerts shows 32 of 32"></a>
 
-- **Follow one alert.** Scroll through one real alert's datagrams: lost, timed out, resent, acknowledged.
-- **Open any packet.** Every datagram of the run is drawn and listed; click one to see its real bytes, decoded by [`protocol/packet_format.py`](protocol/packet_format.py), with the CRC-32 recomputed in JavaScript. Flip a bit and the real decoder rejects it.
-- **Change the protocol's own settings** (`ReliabilityConfig`: first timeout, retries, adaptive timeout) and add duplicated packets, or **break it**: turn off duplicate suppression and alerts are shown twice.
-- **Read and run the code.** A Python prompt in the page is connected to the loaded modules; one button prints the retransmission source that is running.
-- **Compare file hashes.** The page lists the 24 Python files it loaded with SHA-256 hashes computed in your browser; they match the repository at the commit shown.
+| Section | What you do |
+|---|---|
+| **Race** | Drag the loss, change the number of clients, crash the last one, or change the protocol's own settings (`ReliabilityConfig`: first timeout, retries, adaptive timeout) and add duplicated packets. |
+| **One alert** | Step through one real alert's datagrams, or play them all: lost, timed out, resent, acknowledged. |
+| **Crash** | Switch a client off and change the number of resends and the first timeout: the bars show how long the server waits, then it reports what it could not deliver. |
+| **Packets** | Every datagram of the run is drawn and listed; click one to see its real bytes, decoded by [`protocol/packet_format.py`](protocol/packet_format.py), with the CRC-32 recomputed in JavaScript. Flip a bit and the real decoder rejects it. **Break it:** turn off duplicate suppression and alerts are shown twice. |
+| **Loss rates** | Five random networks at every loss rate, computed in your browser as you watch. |
+| **Proof** | The CI evidence, the 24 Python files the page loaded with SHA-256 hashes computed in your browser (they match the repository at the commit shown), and a Python prompt connected to the loaded modules. |
+
+<a href="https://udp-alerts-demo.vercel.app"><img src="docs/assets/web-stages.jpg" width="100%" alt="Four sections of the demo: following one alert, a crashed client, an opened datagram, and the proof tiles"></a>
+
+<sub>One alert, Crash, Packets and Proof.</sub>
 
 The code in [`protocol/`](protocol/), [`server/`](server/), [`client/`](client/) and [`netsim/`](netsim/) runs unchanged in the page through Python compiled to WebAssembly, and a CI job checks that it gives byte-for-byte the same results as CPython. The network is the project's simulator, not a real one; the section below on real packet loss is the real-socket test. Page source: [`web/`](web/).
 
-https://github.com/user-attachments/assets/b30bd5ea-995f-46fd-9419-dac6a9da8924
+https://github.com/user-attachments/assets/7d45db29-dfe9-4e45-abcf-3465a089d8d2
 
-<sub>About 57 seconds, no sound, a screen recording of the demo as it is now: the race at 30 % loss, then 50 %, one alert followed through its retries, a crashed client (the server reports what it could not deliver), a packet opened and a bit flipped, the loss sweep, the file hashes and the Python prompt.</sub>
+<sub>About 70 seconds, no sound, a screen recording of the demo as it is now: the race at 30 % then 50 % loss, one alert played through its retries, a crashed client with fewer resends, a packet opened and a bit flipped, the loss sweep, and the proof tiles.</sub>
 
 ## Watch the walkthrough
 

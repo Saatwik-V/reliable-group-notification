@@ -10,36 +10,44 @@
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-title="UDP Alerts">
 <a class="skip" href="#race-controls">Skip to the demo controls</a>
 <header class="bar">
-  <a class="mark" href="#race" aria-label="UDP Alerts, top of page"><i></i><i></i>UDP Alerts</a>
-  <p class="byline">A Computer Networks project by V Saatwik</p>
-  <a class="out" href="https://github.com/Saatwik-V/reliable-group-notification">Source on GitHub</a>
+  <a class="mark" href="#race" aria-label="UDP Alerts, first section"><i></i><i></i>UDP Alerts</a>
+  <nav id="tabs" aria-label="Sections"></nav>
+  <div class="bar-r">
+    <button type="button" id="tour-btn" class="btn ghost small">Guide me</button>
+    <a class="out" href="https://github.com/Saatwik-V/reliable-group-notification">GitHub</a>
+  </div>
 </header>
 
-<section class="hero live" id="race" aria-labelledby="h1">
+<main>
+<!-- 1. RACE -->
+<section class="stage" id="st-race" aria-labelledby="h1">
   <h1 id="h1">Packets get lost. <span>Alerts shouldn't.</span></h1>
+  <p class="lead">The same eight alerts cross the same bad network twice, in your browser, using this project's real Python. Drag the loss up.</p>
 
-  <div class="lossctl" id="race-controls">
-    <label for="loss">Packets lost on the link</label>
-    <input id="loss" type="range" min="0" max="60" step="5" value="30">
-    <output id="lossOut" for="loss">30%</output>
-  </div>
-  <div class="morectl">
-    <label>Clients <select id="clients"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
-    <label class="check"><input id="crash" type="checkbox"> Crash the last client</label>
-    <button id="roll" type="button">New random network</button>
+  <div class="controls">
+    <div class="lossctl" id="race-controls">
+      <label for="loss">Packets lost on the link</label>
+      <input id="loss" type="range" min="0" max="60" step="5" value="30">
+      <output id="lossOut" for="loss">30%</output>
+    </div>
+    <div class="morectl">
+      <label>Clients <select id="clients"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+      <label class="check"><input id="crash" type="checkbox"> Crash the last client</label>
+      <button id="roll" type="button">New random network</button>
+    </div>
   </div>
 
-  <div class="stages" role="group" aria-label="The same alerts over the same simulated network">
-    <article class="stage" id="stageNaive">
+  <div class="lanes" role="group" aria-label="The same alerts over the same simulated network">
+    <article class="lane" id="stageNaive">
       <h2>Plain UDP <small>send once, hope</small></h2>
       <div class="score"><span class="big" id="nNaive" role="img" aria-label="not run yet">–</span><span class="what">alerts shown</span></div>
       <canvas id="cNaive" role="img" aria-label="Alerts sent once over a lossy link"></canvas>
       <p class="facts" id="fNaive"></p>
     </article>
-    <article class="stage" id="stageReliable">
+    <article class="lane" id="stageReliable">
       <h2>UDP Alerts <small>acknowledge, retry, report</small></h2>
       <div class="score"><span class="big" id="nReliable" role="img" aria-label="not run yet">–</span><span class="what">alerts shown</span></div>
       <canvas id="cReliable" role="img" aria-label="The same alerts acknowledged and retried"></canvas>
@@ -85,11 +93,10 @@
   </details>
 </section>
 
-<section class="follow live" id="follow" aria-labelledby="followH">
-  <header>
-    <h2 id="followH">Follow one alert</h2>
-    <p id="followNote">Waiting for the first run…</p>
-  </header>
+<!-- 2. ONE ALERT -->
+<section class="stage" id="st-follow" aria-labelledby="followH" hidden>
+  <h2 id="followH">Follow one alert</h2>
+  <p class="lead" id="followNote">Waiting for the first run…</p>
   <div class="follow-grid">
     <div class="follow-stage" id="followStage" data-kind="alert" data-fate="ok" aria-hidden="true">
       <p class="link-label mono">UDP Alerts</p>
@@ -102,23 +109,38 @@
         <div class="end end-client"><b>C1</b><span>waiting</span></div>
       </div>
     </div>
-    <ol class="steps" id="followSteps"></ol>
+    <div class="stepper">
+      <ol class="steps" id="followSteps"></ol>
+      <div class="step-ctl">
+        <button id="stepBack" type="button" class="btn ghost" disabled>Back</button>
+        <span id="stepCount" class="mono" aria-live="polite"></span>
+        <button id="stepNext" type="button" class="btn primary">Next datagram</button>
+        <button id="stepAuto" type="button" class="btn ghost">Play all</button>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="crashed live" id="crashed" aria-labelledby="crashedH">
-  <h2 id="crashedH">If a client is gone, the server says so</h2>
-  <p>The same network with the last client switched off. Each bar is how long the server waited before trying again, to scale.</p>
-  <ol class="ladder" id="ladder"><li>Running…</li></ol>
+<!-- 3. CRASH -->
+<section class="stage" id="st-crash" aria-labelledby="crashedH" hidden>
+  <div id="crashed">
+    <h2 id="crashedH">If a client is gone, the server says so</h2>
+    <p class="lead">The same network with the last client switched off. Each bar is how long the server waited before trying again, to scale.</p>
+    <div class="crashctl">
+      <label>Resends before it gives up <output id="crRetriesOut">6</output><input id="crRetries" type="range" min="0" max="10" step="1" value="6"></label>
+      <label>First timeout <output id="crRtoOut">0.5 s</output><input id="crRto" type="range" min="0.1" max="2" step="0.1" value="0.5"></label>
+    </div>
+    <ol class="ladder" id="ladder"><li>Running…</li></ol>
   <p class="sum" id="crashSum"></p>
   <p class="limit">A reported failure can still have been shown, if only the acknowledgements were lost. No protocol can tell the two apart.</p>
+  </div>
 </section>
 
-<main>
-  <section class="wire" id="wire" aria-labelledby="wireH">
-    <h2 id="wireH">Open any datagram</h2>
-    <p>Every line below is one datagram from the run at the top, placed at the time it was sent. Point at one to find it in the list, click to read its bytes.</p>
-    <div class="wirebar">
+<!-- 4. PACKETS -->
+<section class="stage" id="st-wire" aria-labelledby="wireH" hidden>
+  <h2 id="wireH">Open any datagram</h2>
+  <p class="lead">Every line is one datagram from the race, placed at the time it was sent. Point at one to find it in the list, click to read its bytes, then try to break it.</p>
+  <div class="wirebar">
       <label>Show <select id="wireMode"><option value="reliable" selected>the UDP Alerts run</option><option value="naive">the plain UDP run</option></select></label>
       <label class="check"><input id="dedupeOff" type="checkbox"> <span><b>Break it:</b> turn off duplicate suppression</span></label>
       <label class="check"><input id="wireFollow" type="checkbox" checked> Follow playback</label>
@@ -130,12 +152,13 @@
       <ol id="wireList" class="mono" role="listbox" aria-label="Datagrams, arrow keys to move, Enter to open"></ol>
       <div id="inspector" class="inspector" aria-live="polite"></div>
     </div>
-  </section>
+</section>
 
-  <section class="sweep" id="sweep" aria-labelledby="sweepH">
-    <h2 id="sweepH">Not one lucky roll</h2>
-    <p>Five random networks at every loss rate, 5 clients and 30 alerts each, run in your browser as you watch.</p>
-    <div class="chartbox live"><svg id="chart" role="img" aria-label="Alerts shown against packet loss, for plain UDP and for UDP Alerts"></svg></div>
+<!-- 5. LOSS RATES -->
+<section class="stage" id="st-sweep" aria-labelledby="sweepH" hidden>
+  <h2 id="sweepH">Not one lucky roll</h2>
+  <p class="lead">Five random networks at every loss rate, 5 clients and 30 alerts each, run in your browser as you watch.</p>
+  <div class="chartbox live"><svg id="chart" role="img" aria-label="Alerts shown against packet loss, for plain UDP and for UDP Alerts"></svg></div>
     <p id="sweepStatus" class="mono" aria-live="polite">Starts when the chart is on screen.</p>
     <details class="numbers"><summary>Show the numbers</summary>
       <div class="scroll"><table id="sweepTable" class="mono">
@@ -143,12 +166,13 @@
         <tbody></tbody>
       </table></div>
     </details>
-  </section>
+</section>
 
-  <section class="proof" id="proof" aria-labelledby="proofH">
-    <h2 id="proofH">Check it for yourself</h2>
-    <p>Open a tile for its evidence.</p>
-    <div class="bento">
+<!-- 6. PROOF -->
+<section class="stage" id="st-proof" aria-labelledby="proofH" hidden>
+  <h2 id="proofH">Check it for yourself</h2>
+  <p class="lead">Open a tile for its evidence.</p>
+  <div class="bento">
       <details class="tile wide dark">
         <summary>
           <span class="claim"><b>600 of 600</b> alerts shown while the Linux kernel really dropped packets at 30%. Plain UDP: 418.</span>
@@ -242,9 +266,7 @@
         </div>
       </details>
     </div>
-  </section>
-
-  <section class="limits" aria-labelledby="limitsH">
+  <div class="limits">
     <h2 id="limitsH">What it does not do</h2>
     <ul>
       <li><b>No authentication or encryption.</b> For trusted networks only. CRC-32 catches accidents, not attackers.</li>
@@ -253,18 +275,15 @@
       <li><b>Small scale.</b> Tested to 15 real clients, never on a real multi-host network.</li>
     </ul>
     <p><a href="https://github.com/Saatwik-V/reliable-group-notification">Source and docs on GitHub</a></p>
-  </section>
+  </div>
+</section>
 </main>
 
-<nav class="pill" aria-label="On this page">
-  <span class="pill-bg" aria-hidden="true"></span>
-  <a href="#race" class="on">Race</a>
-  <a href="#follow">One alert</a>
-  <a href="#wire">Packets</a>
-  <a href="#sweep">Loss rates</a>
-  <a href="#proof">Proof</a>
-</nav>
-
+<footer class="pager">
+  <button type="button" id="pg-back" class="btn ghost"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none"/></svg><span>Back</span></button>
+  <div class="mid"><span id="pg-count"></span><div class="dots" id="pg-dots" aria-hidden="true"></div></div>
+  <button type="button" id="pg-next" class="btn primary"><span>Next</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6" fill="none"/></svg></button>
+</footer>
 
 <script src="app.js" type="module"></script>
 </body>
