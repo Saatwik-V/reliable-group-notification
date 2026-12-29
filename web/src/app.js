@@ -1,5 +1,6 @@
 // UDP Alerts in the browser. Python runs in worker.js; this file owns the state and the controls.
 import { createRace } from "./race.js";
+import { createChrome, startTour } from "./ui/chrome.js";
 
 export const $ = (id) => document.getElementById(id);
 export const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -194,26 +195,29 @@ $("scrub").oninput = () => seek((Number($("scrub").value) / 1000) * state.end, f
 $("cfgLine").textContent = cfgText();
 new ResizeObserver(() => { race.layout(state.result?.params.clients ?? Number($("clients").value)); if (state.result) race.draw(state.result, state.T); }).observe($("cNaive").parentElement);
 
-// The nav's highlight springs to the section being read.
-const nav = document.querySelector(".pill");
-const links = [...nav.querySelectorAll("a")];
-function mark(link) {
-  links.forEach((l) => l.classList.toggle("on", l === link));
-  links.forEach((l) => (l === link ? l.setAttribute("aria-current", "true") : l.removeAttribute("aria-current")));
-  const bg = nav.querySelector(".pill-bg");
-  bg.style.width = link.offsetWidth + "px";
-  bg.style.transform = `translateX(${link.offsetLeft}px)`;
-}
-const section = (link) => document.querySelector(link.getAttribute("href"));
-const spy = new IntersectionObserver((entries) => {
-  for (const e of entries) if (e.isIntersecting) mark(links.find((l) => section(l) === e.target) ?? links[1]);
-}, { rootMargin: "-45% 0px -50% 0px" });
-for (const el of [...links.map(section), $("crashed")]) spy.observe(el);
-mark(links[0]);
-addEventListener("resize", () => mark(nav.querySelector(".on")));
-
-// The section nav appears once the race has scrolled away, so it never covers the controls.
-new IntersectionObserver(([e]) => document.querySelector(".pill").classList.toggle("shown", e.intersectionRatio < 0.35), { threshold: [0, 0.35, 1] }).observe($("race"));
+// ---- the frame: tabs, Back/Next, arrow keys and the guided tour ------------------------------
+const STAGES = [
+  { id: "race", label: "Race" },
+  { id: "follow", label: "One alert" },
+  { id: "crash", label: "Crash" },
+  { id: "wire", label: "Packets" },
+  { id: "sweep", label: "Loss rates" },
+  { id: "proof", label: "Proof" },
+];
+const chrome = createChrome({
+  stages: STAGES,
+  onShow: (id) => { if (id === "race") { race.layout(state.result?.params.clients ?? Number($("clients").value)); if (state.result) race.draw(state.result, state.T); } },
+});
+$("tour-btn").onclick = () => startTour([
+  { stage: "race", target: "#race-controls", title: "Drag the loss", text: "This is the share of datagrams the simulated network drops. Both panels below use the same random network, so the only difference is the protocol." },
+  { stage: "race", target: ".lanes", title: "Same alerts, two protocols", text: "Plain UDP sends each alert once. UDP Alerts waits for an acknowledgement and sends again. Orange squares were lost or sent again." },
+  { stage: "race", target: ".morectl", title: "Switch a client off", text: "A crashed client never answers. Tick this to see what each protocol does about it." },
+  { stage: "follow", target: "#followStage", title: "One alert, datagram by datagram", text: "Step through the journey of a single alert, taken from the race: the first try, the retry and the acknowledgement." },
+  { stage: "crash", target: "#ladder", title: "Giving up honestly", text: "The server waits longer after each failed try, then reports the alert as undeliverable instead of pretending." },
+  { stage: "wire", target: "#wireList", title: "Every datagram, readable", text: "Open one to see its real bytes, decoded by the project's own code. You can flip a bit and watch the checksum reject it." },
+  { stage: "sweep", target: ".chartbox", title: "Not one lucky roll", text: "Five random networks at every loss rate, computed in your browser as you watch." },
+  { stage: "proof", target: ".bento", title: "Check it yourself", text: "Each tile opens to its evidence: the CI run with the kernel dropping real packets, the tests, and a Python prompt connected to the loaded code." },
+], chrome);
 
 window.__demo = { state: () => ({ T: state.T, end: state.end, playing: state.playing, result: state.result }), call };
 changed();

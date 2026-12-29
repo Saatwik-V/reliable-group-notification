@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node tests/pyodide-matches-cpython.mjs"
+    "test": "node tests/page-structure.mjs && node tests/pyodide-matches-cpython.mjs"
   },
   "dependencies": {
     "pyodide": "0.27.7"

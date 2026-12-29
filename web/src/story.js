@@ -83,6 +83,8 @@ const stage = $("followStage");
 const list = $("followSteps");
 let steps = [];
 let active = -1;
+let auto = 0;
+let token = 0; // bumped by every new request so an old animation stops
 
 function mini(p) {
   const arrow = p.kind === "ack" ? "◀" : "▶";
@@ -90,7 +92,9 @@ function mini(p) {
 }
 
 function render() {
+  token++; auto++;
   const chosen = pick(state.result);
+  $("stepAuto").textContent = "Play all";
   if (!chosen) {
     steps = [];
     list.innerHTML = "";
@@ -100,27 +104,26 @@ function render() {
   steps = stepsFor(state.result, chosen);
   const lossless = !chosen.list.some((p) => p.lost);
   $("followNote").textContent = lossless
-    ? "Nothing was dropped on this alert's path. Drag the loss up at the top to see a retry."
-    : `Alert #${chosen.seq} to client C${chosen.client + 1}, taken from the run above. Scroll to step through its ${chosen.list.length} datagrams.`;
+    ? "Nothing was dropped on this alert's path. Drag the loss up on the Race section to see a retry."
+    : `Alert #${chosen.seq} to client C${chosen.client + 1}, taken from the race. Step through its ${chosen.list.length} datagrams, then the same alert over plain UDP.`;
   stage.querySelector(".end-client b").textContent = "C" + (chosen.client + 1);
-  list.innerHTML = steps.map((s) => `<li><span class="when mono">${s.at}</span><h3>${s.title}</h3><p>${s.text}</p>${mini(s.p)}</li>`).join("");
+  list.innerHTML = steps.map((s, i) => `<li data-i="${i}" tabindex="0"><span class="when mono">${s.at}</span><h3>${s.title}</h3><p>${s.text}</p>${mini(s.p)}</li>`).join("");
   active = -1;
-  update();
+  paint(0, 1);
 }
 
-// The scroll position is the clock: it decides the step, and how far that datagram has flown.
-function update() {
-  if (!steps.length || reduceMotion) return;
-  const line = innerHeight * (innerWidth <= 860 ? 0.78 : 0.6);
+// Draws step `index` with its datagram `progress` (0 to 1) of the way across.
+function paint(index, progress) {
   const items = list.children;
-  let index = 0;
-  for (let i = 0; i < items.length; i++) if (items[i].getBoundingClientRect().top <= line) index = i;
-  const box = items[index].getBoundingClientRect();
-  const progress = Math.min(1, Math.max(0, (line - box.top) / (box.height * 0.55)));
+  if (!steps.length || !items[index]) return;
   const s = steps[index], p = s.p;
   if (index !== active) {
     active = index;
-    for (let i = 0; i < items.length; i++) items[i].classList.toggle("on", i === index);
+    for (let i = 0; i < items.length; i++) { items[i].classList.toggle("on", i === index); items[i].classList.toggle("past", i < index); }
+    items[index].scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    $("stepCount").textContent = `${index + 1} of ${steps.length}`;
+    $("stepBack").disabled = index === 0;
+    $("stepNext").textContent = index === steps.length - 1 ? "Start again" : "Next datagram";
   }
   const down = p.dir === "down";
   const travel = p.lost ? Math.min(0.55, progress * 0.8) : progress;
@@ -139,26 +142,52 @@ function update() {
   stage.querySelector(".link-label").textContent = s.plain ? "plain UDP" : "UDP Alerts";
 }
 
-let queued = false;
-addEventListener("scroll", () => {
-  if (queued) return;
-  queued = true;
-  requestAnimationFrame(() => { queued = false; update(); });
-}, { passive: true });
-addEventListener("resize", update);
+const frames = () => new Promise((r) => requestAnimationFrame(r));
+// Flies one datagram across; resolves when it lands (or at once with reduced motion).
+async function fly(index, ms = 1000) {
+  const mine = ++token;
+  if (reduceMotion) { paint(index, 1); return true; }
+  const t0 = performance.now();
+  for (;;) {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    paint(index, k);
+    if (k >= 1) return mine === token;
+    await frames();
+    if (mine !== token) return false;
+  }
+}
+const goTo = (i) => { auto++; $("stepAuto").textContent = "Play all"; return fly(Math.max(0, Math.min(steps.length - 1, i))); };
+$("stepNext").onclick = () => goTo(active >= steps.length - 1 ? 0 : active + 1);
+$("stepBack").onclick = () => goTo(active - 1);
+list.addEventListener("click", (e) => { const li = e.target.closest("li"); if (li) goTo(Number(li.dataset.i)); });
+list.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("li")) { e.preventDefault(); goTo(Number(e.target.dataset.i)); } });
+// the play-all run that is current; any other control cancels it
+$("stepAuto").onclick = async () => {
+  if ($("stepAuto").textContent === "Pause") { auto++; token++; $("stepAuto").textContent = "Play all"; return; }
+  const mine = ++auto;
+  $("stepAuto").textContent = "Pause";
+  for (let i = active >= steps.length - 1 ? 0 : Math.max(active, 0); i < steps.length; i++) {
+    if (mine !== auto || !(await fly(i, 1100))) return;
+    await new Promise((r) => setTimeout(r, 650));
+  }
+  if (mine === auto) $("stepAuto").textContent = "Play all";
+};
 
 // ---- beat 3: the same settings, with the last client switched off --------------------------------
 let crashDirty = true;
+let crashReq = 0;
 let crashVisible = false;
 async function renderCrash() {
   if (!crashDirty || !crashVisible) return;
   crashDirty = false;
-  const params = { ...state.result.params, crash: true, dedupe_off: false };
+  const mine = ++crashReq;
+  const params = { ...state.result.params, crash: true, dedupe_off: false, max_retries: Number($("crRetries").value), initial_rto: Number($("crRto").value) };
   const run = await call("simulate", params);
+  if (mine !== crashReq) return;
   const dead = params.clients - 1, who = "C" + params.clients;
   const gave = run.reliable.gave_up.find((g) => g.client === dead && g.seq === 1);
   const sends = run.reliable.packets.filter((p) => p.kind === "alert" && p.client === dead && p.seq === 1);
-  if (!gave || !sends.length) return;
+  if (!gave || !sends.length) { $("ladder").innerHTML = "<li>With these settings the server never reached a verdict in this run. Allow more resends.</li>"; return; }
   const waits = sends.map((p, i) => (sends[i + 1]?.t ?? gave.t) - p.t);
   const longest = Math.max(...waits);
   $("ladder").innerHTML =
@@ -171,4 +200,12 @@ async function renderCrash() {
 const crash = () => renderCrash().catch((err) => { $("crashSum").textContent = "The simulation failed: " + err.message; });
 new IntersectionObserver(([e]) => { crashVisible = e.isIntersecting; if (state.result) crash(); }, { rootMargin: "400px" }).observe($("crashed"));
 
+for (const id of ["crRetries", "crRto"]) {
+  $(id).oninput = () => {
+    $("crRetriesOut").textContent = $("crRetries").value;
+    $("crRtoOut").textContent = Number($("crRto").value).toFixed(1) + " s";
+    crashDirty = true;
+    crash();
+  };
+}
 onResult(() => { render(); crashDirty = true; crash(); });
