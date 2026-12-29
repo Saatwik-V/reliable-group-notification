@@ -207,7 +207,7 @@ button:disabled { opacity: .55; cursor: default; }
 .mini.lost { color: var(--orange); }
 .mini.ack { color: var(--cyan); }
 .stepper { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.steps { list-style: none; margin: 0; padding: 0; max-height: min(52vh, 28rem); overflow: auto; display: grid; gap: 8px; scrollbar-width: thin; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .steps li { padding: 12px 16px; border-radius: 16px; background: rgba(7,12,74,.55); border: 1.5px solid transparent; cursor: pointer; transition: background .2s, border-color .2s, opacity .2s; opacity: .62; }
 .steps li:hover { opacity: .9; }
 .steps li.on { opacity: 1; background: var(--night); border-color: var(--yellow); }
@@ -366,3 +366,6 @@ textarea#code { width: 100%; background: var(--ink); color: #e9ecff; border: 1.5
 .crashctl label { flex: 1 1 16rem; display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
 .crashctl output { margin-left: .5rem; font: 700 1rem var(--mono); color: var(--yellow); }
 .ladder { min-height: 16rem; margin-top: 12px; }
+
+/* Horizontal finger drags are the section swipe (ui/chrome.js), not the browser's own overscroll navigation. Elements that scroll sideways keep working. */
+body { touch-action: pan-y pinch-zoom; }
